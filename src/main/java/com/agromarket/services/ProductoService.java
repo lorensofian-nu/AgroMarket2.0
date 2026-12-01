@@ -58,12 +58,14 @@ public class ProductoService {
             String departamento,
             String municipio,
             Pageable pageable) {
-        return productoRepository.buscarCatalogoDisponible(
+        Page<Producto> pagina = productoRepository.buscarCatalogoDisponible(
                 normalizarFiltro(nombre),
                 categoriaId,
                 normalizarFiltro(departamento),
                 normalizarFiltro(municipio),
                 pageable);
+        pagina.forEach(p -> p.getImagenes().size());
+        return pagina;
     }
 
     /**
@@ -91,8 +93,11 @@ public class ProductoService {
     @Transactional(readOnly = true)
     public Producto buscarPropio(Long productoId, String correoProductor) {
         Usuario productor = buscarUsuario(correoProductor);
-        return productoRepository.findByIdAndProductorId(productoId, productor.getId())
+        Producto producto = productoRepository.findByIdAndProductorId(productoId, productor.getId())
                 .orElseThrow(() -> new IllegalArgumentException("Producto no encontrado o sin permisos para modificarlo."));
+        producto.getCategoria().getId();
+        producto.getImagenes().size();
+        return producto;
     }
 
     @Transactional(readOnly = true)
