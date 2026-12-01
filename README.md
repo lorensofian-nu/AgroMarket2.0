@@ -6,7 +6,7 @@ Plataforma web monolítica MVC de comercialización agrícola en Colombia que co
 
 - **Lenguaje / Framework:** Java 21, Spring Boot 4.1.3 (WebMVC, Data JPA, Security, Validation)
 - **Interfaz:** Thymeleaf, HTML, CSS
-- **Base de datos:** MySQL 8
+- **Base de datos:** H2 persistente en archivo (`./data/agromarket.mv.db`)
 - **Almacenamiento de imágenes:** Cloudinary
 - **Despliegue:** Railway
 
@@ -14,9 +14,9 @@ Plataforma web monolítica MVC de comercialización agrícola en Colombia que co
 
 1. Copia [.env.example](.env.example) a `.env` y completa las credenciales:
    ```dotenv
-   DB_URL=jdbc:mysql://localhost:3307/agromarket?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=America/Bogota
-   DB_USERNAME=root
-   DB_PASSWORD=tu_password
+   DB_URL=jdbc:h2:file:./data/agromarket;DB_CLOSE_DELAY=-1;AUTO_SERVER=TRUE
+   DB_USERNAME=sa
+   DB_PASSWORD=
 
    CLOUDINARY_CLOUD_NAME=tu_cloud_name
    CLOUDINARY_API_KEY=tu_api_key
@@ -39,9 +39,9 @@ Plataforma web monolítica MVC de comercialización agrícola en Colombia que co
 
 ## Despliegue en Railway
 
-1. Crea un servicio en Railway conectado a este repositorio junto con un servicio **MySQL**.
+1. Crea un servicio en Railway conectado a este repositorio y monta un **Volume** en `/app/data` (o la ruta configurada en `DB_URL`) para conservar la base H2 entre reinicios.
 2. Configura las variables de entorno en Railway:
-   - `DB_URL`: URL JDBC de tu instancia MySQL de Railway (`jdbc:mysql://<host>:<port>/<db>?useSSL=true&serverTimezone=America/Bogota`)
+   - `DB_URL`: por ejemplo `jdbc:h2:file:/app/data/agromarket;DB_CLOSE_DELAY=-1`
    - `DB_USERNAME` y `DB_PASSWORD`
    - `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`
    - `ADMIN_EMAIL` y `ADMIN_PASSWORD` (para crear la cuenta inicial de administrador)
