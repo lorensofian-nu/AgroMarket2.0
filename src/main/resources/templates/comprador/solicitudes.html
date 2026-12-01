@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mis solicitudes — Agromarket</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+<body>
+    <header th:replace="~{fragments/layout :: header}"></header>
+
+    <main class="container page-content">
+        <section class="card">
+            <div class="profile-header">
+                <div>
+                    <h1>Mis solicitudes comerciales</h1>
+                    <p class="muted">Consulta el estado de las solicitudes enviadas a los productores.</p>
+                </div>
+                <a class="btn btn-primary" th:href="@{/catalogo}">Explorar catálogo</a>
+            </div>
+
+            <div th:if="${param.enviada}" class="alert alert-success">
+                Tu solicitud comercial fue enviada al productor.
+            </div>
+            <div th:if="${mensaje}" class="alert alert-info" th:text="${mensaje}"></div>
+            <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
+
+            <div th:if="${#lists.isEmpty(solicitudes)}" class="empty-state">
+                <p>Aún no has enviado solicitudes comerciales.</p>
+                <a class="btn btn-secondary" th:href="@{/catalogo}">Ir al catálogo</a>
+            </div>
+
+            <div th:if="${!#lists.isEmpty(solicitudes)}" class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Producto</th>
+                            <th>Productor</th>
+                            <th>Cantidad</th>
+                            <th>Mensaje</th>
+                            <th>Estado</th>
+                            <th>Respuesta</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="sol : ${solicitudes}">
+                            <td>
+                                <a th:href="@{/catalogo/{id}(id=${sol.producto.id})}" th:text="${sol.producto.nombre}">Producto</a>
+                            </td>
+                            <td th:text="${sol.productor.nombre}">Productor</td>
+                            <td th:text="${sol.cantidadSolicitada + ' ' + sol.unidad}">10 kg</td>
+                            <td th:text="${sol.mensaje != null ? sol.mensaje : '—'}">—</td>
+                            <td><span class="badge" th:text="${sol.estado.name()}">PENDIENTE</span></td>
+                            <td th:text="${sol.respuestaProductor != null ? sol.respuestaProductor : '—'}">—</td>
+                            <td>
+                                <form th:if="${sol.estado.name() == 'PENDIENTE'}"
+                                      th:action="@{/comprador/solicitudes/{id}/cancelar(id=${sol.id})}"
+                                      method="post"
+                                      class="inline-form">
+                                    <button type="submit" class="btn btn-secondary btn-sm">Cancelar</button>
+                                </form>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

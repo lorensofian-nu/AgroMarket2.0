@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aviso — Agromarket</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+<body>
+    <header th:replace="~{fragments/layout :: header}"></header>
+
+    <main class="container page-content">
+        <section class="card auth-card" style="text-align: center;">
+            <span class="badge" th:text="${status != null ? 'Código ' + status : 'Aviso'}">Aviso</span>
+            <h1 style="margin-top: 0.75rem;" th:text="${titulo != null ? titulo : 'No fue posible completar la operación'}">Error</h1>
+            <p class="muted" th:text="${mensaje != null ? mensaje : 'Verifica los permisos o la dirección solicitada e inténtalo de nuevo.'}">
+                Mensaje de error.
+            </p>
+            <div class="hero-actions" style="justify-content: center;">
+                <a class="btn btn-primary" th:href="@{/}">Volver al inicio</a>
+                <a class="btn btn-secondary" th:href="@{/catalogo}">Ir al catálogo</a>
+            </div>
+        </section>
+    </main>
+
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

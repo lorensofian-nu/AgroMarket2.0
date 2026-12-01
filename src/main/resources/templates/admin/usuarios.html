@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Usuarios Admin — Agromarket</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+<body>
+    <header th:replace="~{fragments/layout :: header}"></header>
+
+    <main class="container page-content admin-layout">
+        <aside th:replace="~{admin/fragments/sidebar :: sidebar}"></aside>
+
+        <section class="admin-main card">
+            <h1>Gestión de usuarios</h1>
+            <p class="muted">Consulta cuentas registradas, revisa sus roles y activa o suspende el acceso.</p>
+
+            <div th:if="${mensaje}" class="alert alert-success" th:text="${mensaje}"></div>
+            <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
+
+            <form th:action="@{/admin/usuarios}" method="get" class="filter-form" style="margin-bottom: 1.25rem;">
+                <div class="form-group">
+                    <label for="q">Buscar por nombre o correo</label>
+                    <input id="q" name="q" type="text" th:value="${q}" placeholder="Ej. Ana o @correo.com">
+                </div>
+                <div class="filter-actions">
+                    <button type="submit" class="btn btn-primary">Buscar</button>
+                    <a th:href="@{/admin/usuarios}" class="btn btn-secondary">Limpiar</a>
+                </div>
+            </form>
+
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Nombre</th>
+                            <th>Correo</th>
+                            <th>Ubicación</th>
+                            <th>Roles</th>
+                            <th>Estado</th>
+                            <th>Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="u : ${usuarios}">
+                            <td th:text="${u.nombre}">Nombre</td>
+                            <td th:text="${u.correo}">correo</td>
+                            <td th:text="${(u.municipio != null ? u.municipio : '—') + (u.departamento != null ? ', ' + u.departamento : '')}">—</td>
+                            <td>
+                                <div class="badges">
+                                    <span class="badge" th:each="rol : ${u.roles}" th:text="${rol.name()}">ROL</span>
+                                </div>
+                            </td>
+                            <td th:text="${u.activo} ? 'Activo' : 'Suspendido'">Activo</td>
+                            <td>
+                                <form th:action="@{/admin/usuarios/{id}/estado(id=${u.id})}" method="post" class="inline-form">
+                                    <input type="hidden" name="activo" th:value="${!u.activo}">
+                                    <button type="submit" class="btn btn-secondary btn-sm"
+                                            th:text="${u.activo} ? 'Suspender' : 'Activar'">Suspender</button>
+                                </form>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

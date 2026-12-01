@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Catálogo — Agromarket</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+<body>
+    <header th:replace="~{fragments/layout :: header}"></header>
+
+    <main class="container page-content">
+        <section class="card" style="margin-bottom: 1.5rem;">
+            <h1>Catálogo agrícola</h1>
+            <p class="muted">Explora productos disponibles directamente de productores en Colombia.</p>
+
+            <div th:if="${param.noDisponible}" class="alert alert-info">
+                El producto solicitado no se encuentra disponible en el catálogo.
+            </div>
+
+            <form th:action="@{/catalogo}" method="get" class="filter-form">
+                <div class="form-group">
+                    <label for="nombre">Buscar por nombre</label>
+                    <input id="nombre" name="nombre" type="text" th:value="${nombre}" placeholder="Ej. Papa, Aguacate, Café">
+                </div>
+
+                <div class="form-group">
+                    <label for="categoriaId">Categoría</label>
+                    <select id="categoriaId" name="categoriaId">
+                        <option value="">Todas las categorías</option>
+                        <option th:each="cat : ${categorias}"
+                                th:value="${cat.id}"
+                                th:text="${cat.nombre}"
+                                th:selected="${categoriaId != null and categoriaId == cat.id}"></option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="departamento">Departamento</label>
+                    <input id="departamento" name="departamento" type="text" th:value="${departamento}" placeholder="Ej. Boyacá">
+                </div>
+
+                <div class="form-group">
+                    <label for="municipio">Municipio</label>
+                    <input id="municipio" name="municipio" type="text" th:value="${municipio}" placeholder="Ej. Tunja">
+                </div>
+
+                <div class="filter-actions">
+                    <button type="submit" class="btn btn-primary">Filtrar</button>
+                    <a th:href="@{/catalogo}" class="btn btn-secondary">Limpiar</a>
+                </div>
+            </form>
+        </section>
+
+        <section th:if="${productosPage.empty}" class="card empty-state">
+            <p>No se encontraron productos disponibles con los criterios seleccionados.</p>
+            <a th:href="@{/catalogo}" class="btn btn-secondary">Ver todo el catálogo</a>
+        </section>
+
+        <section th:if="${!productosPage.empty}">
+            <div class="catalog-grid">
+                <article class="card product-card" th:each="prod : ${productosPage.content}">
+                    <div class="product-thumb">
+                        <img th:if="${!#lists.isEmpty(prod.imagenes)}"
+                             th:src="${prod.imagenes[0].url}"
+                             th:alt="${prod.nombre}">
+                        <div th:if="${#lists.isEmpty(prod.imagenes)}" class="thumb-placeholder">
+                            Sin fotografía
+                        </div>
+                    </div>
+
+                    <div class="product-body">
+                        <span class="badge" th:text="${prod.categoria.nombre}">Categoría</span>
+                        <h2 th:text="${prod.nombre}">Nombre del producto</h2>
+                        <p class="price" th:text="${'$' + #numbers.formatDecimal(prod.precio, 0, 'POINT', 0, 'COMMA') + ' COP / ' + prod.unidadVenta}">$3.500 COP / kg</p>
+                        <p class="muted" th:text="${prod.municipio + ', ' + prod.departamento}">Tunja, Boyacá</p>
+                        <p class="stock" th:text="'Disponible: ' + ${prod.cantidadDisponible} + ' ' + ${prod.unidadVenta}">Disponible: 50 kg</p>
+                        <a class="btn btn-primary btn-block" th:href="@{/catalogo/{id}(id=${prod.id})}">Ver detalle</a>
+                    </div>
+                </article>
+            </div>
+
+            <nav th:if="${productosPage.totalPages > 1}" class="pagination" aria-label="Paginación del catálogo">
+                <a th:if="${productosPage.hasPrevious()}"
+                   class="btn btn-secondary btn-sm"
+                   th:href="@{/catalogo(page=${productosPage.number - 1}, nombre=${nombre}, categoriaId=${categoriaId}, departamento=${departamento}, municipio=${municipio})}">
+                    Anterior
+                </a>
+                <span class="muted" th:text="'Página ' + ${productosPage.number + 1} + ' de ' + ${productosPage.totalPages}">Página 1 de 1</span>
+                <a th:if="${productosPage.hasNext()}"
+                   class="btn btn-secondary btn-sm"
+                   th:href="@{/catalogo(page=${productosPage.number + 1}, nombre=${nombre}, categoriaId=${categoriaId}, departamento=${departamento}, municipio=${municipio})}">
+                    Siguiente
+                </a>
+            </nav>
+        </section>
+    </main>
+
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

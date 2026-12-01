@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Categorías Admin — Agromarket</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+<body>
+    <header th:replace="~{fragments/layout :: header}"></header>
+
+    <main class="container page-content admin-layout">
+        <aside th:replace="~{admin/fragments/sidebar :: sidebar}"></aside>
+
+        <section class="admin-main">
+            <div class="card" style="margin-bottom: 1.25rem;">
+                <h1>Gestión de categorías</h1>
+                <p class="muted">Crea, edita, activa o desactiva categorías y consulta sus productos asociados.</p>
+
+                <div th:if="${mensaje}" class="alert alert-success" th:text="${mensaje}"></div>
+                <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
+
+                <form th:action="@{/admin/categorias}" th:object="${categoriaForm}" method="post" class="form-stack">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="nombre">Nueva categoría *</label>
+                            <input id="nombre" th:field="*{nombre}" type="text" required maxlength="80" placeholder="Ej. Hierbas aromáticas">
+                            <span class="field-error" th:if="${#fields.hasErrors('nombre')}" th:errors="*{nombre}"></span>
+                        </div>
+                        <div class="form-group">
+                            <label for="descripcion">Descripción</label>
+                            <input id="descripcion" th:field="*{descripcion}" type="text" maxlength="255" placeholder="Descripción breve">
+                            <span class="field-error" th:if="${#fields.hasErrors('descripcion')}" th:errors="*{descripcion}"></span>
+                        </div>
+                    </div>
+                    <div>
+                        <button type="submit" class="btn btn-primary">Crear categoría</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="card">
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Nombre</th>
+                                <th>Descripción</th>
+                                <th>Productos</th>
+                                <th>Estado</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="cat : ${categorias}">
+                                <td th:text="${cat.nombre}">Nombre</td>
+                                <td th:text="${cat.descripcion != null ? cat.descripcion : '—'}">—</td>
+                                <td th:text="${conteoProductos[cat.id]}">0</td>
+                                <td th:text="${cat.activa} ? 'Activa' : 'Inactiva'">Activa</td>
+                                <td>
+                                    <div class="table-actions">
+                                        <a class="btn btn-secondary btn-sm" th:href="@{/admin/categorias/{id}/editar(id=${cat.id})}">Editar</a>
+                                        <form th:action="@{/admin/categorias/{id}/estado(id=${cat.id})}" method="post" class="inline-form">
+                                            <input type="hidden" name="activa" th:value="${!cat.activa}">
+                                            <button type="submit" class="btn btn-secondary btn-sm"
+                                                    th:text="${cat.activa} ? 'Desactivar' : 'Activar'">Desactivar</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

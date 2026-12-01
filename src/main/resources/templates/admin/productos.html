@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Productos Admin — Agromarket</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+<body>
+    <header th:replace="~{fragments/layout :: header}"></header>
+
+    <main class="container page-content admin-layout">
+        <aside th:replace="~{admin/fragments/sidebar :: sidebar}"></aside>
+
+        <section class="admin-main card">
+            <h1>Gestión de productos</h1>
+            <p class="muted">Revisa publicaciones, aprueba, rechaza indicando motivo o suspende productos.</p>
+
+            <div th:if="${mensaje}" class="alert alert-success" th:text="${mensaje}"></div>
+            <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
+
+            <form th:action="@{/admin/productos}" method="get" class="filter-form" style="margin-bottom: 1.25rem;">
+                <div class="form-group">
+                    <label for="estado">Filtrar por estado</label>
+                    <select id="estado" name="estado">
+                        <option value="">Todos los estados</option>
+                        <option th:each="est : ${estados}"
+                                th:value="${est.name()}"
+                                th:text="${est.name()}"
+                                th:selected="${estado != null and estado == est}"></option>
+                    </select>
+                </div>
+                <div class="filter-actions">
+                    <button type="submit" class="btn btn-primary">Filtrar</button>
+                    <a th:href="@{/admin/productos}" class="btn btn-secondary">Todos</a>
+                </div>
+            </form>
+
+            <p th:if="${#lists.isEmpty(productos)}" class="muted">No hay productos para mostrar.</p>
+
+            <div th:if="${!#lists.isEmpty(productos)}" class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Producto</th>
+                            <th>Productor</th>
+                            <th>Categoría</th>
+                            <th>Precio</th>
+                            <th>Estado</th>
+                            <th>Moderación</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="p : ${productos}">
+                            <td>
+                                <strong th:text="${p.nombre}">Producto</strong>
+                                <div th:if="${p.motivoRechazo != null}" class="field-error" th:text="'Motivo: ' + ${p.motivoRechazo}"></div>
+                            </td>
+                            <td th:text="${p.productor.nombre}">Productor</td>
+                            <td th:text="${p.categoria.nombre}">Categoría</td>
+                            <td th:text="${'$' + #numbers.formatDecimal(p.precio, 0, 'POINT', 0, 'COMMA') + ' / ' + p.unidadVenta}">$0</td>
+                            <td><span class="badge" th:text="${p.estado.name()}">PENDIENTE</span></td>
+                            <td>
+                                <div class="form-stack" style="gap:0.4rem;">
+                                    <div class="table-actions">
+                                        <form th:if="${p.estado.name() != 'DISPONIBLE'}"
+                                              th:action="@{/admin/productos/{id}/aprobar(id=${p.id})}" method="post" class="inline-form">
+                                            <button type="submit" class="btn btn-primary btn-sm">Aprobar</button>
+                                        </form>
+                                        <form th:if="${p.estado.name() != 'INACTIVO'}"
+                                              th:action="@{/admin/productos/{id}/suspender(id=${p.id})}" method="post" class="inline-form">
+                                            <button type="submit" class="btn btn-secondary btn-sm">Suspender</button>
+                                        </form>
+                                    </div>
+                                    <form th:if="${p.estado.name() != 'RECHAZADO'}"
+                                          th:action="@{/admin/productos/{id}/rechazar(id=${p.id})}" method="post" class="table-actions">
+                                        <input type="text" name="motivo" required maxlength="300" placeholder="Motivo de rechazo" style="padding:0.3rem 0.5rem; font-size:0.85rem;">
+                                        <button type="submit" class="btn btn-secondary btn-sm">Rechazar</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

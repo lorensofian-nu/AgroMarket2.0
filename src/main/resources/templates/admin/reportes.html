@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reportes Admin — Agromarket</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+<body>
+    <header th:replace="~{fragments/layout :: header}"></header>
+
+    <main class="container page-content admin-layout">
+        <aside th:replace="~{admin/fragments/sidebar :: sidebar}"></aside>
+
+        <section class="admin-main">
+            <div class="card">
+                <h1>Reportes y estadísticas básicas</h1>
+                <p class="muted">Cantidades generales de usuarios, productos y solicitudes en la plataforma.</p>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <span class="stat-label">Usuarios activos / suspendidos</span>
+                        <strong class="stat-value" th:text="${resumen.usuariosActivos + ' / ' + resumen.usuariosSuspendidos}">0 / 0</strong>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-label">Productos disponibles</span>
+                        <strong class="stat-value" th:text="${resumen.productosDisponibles}">0</strong>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-label">Productos pendientes / rechazados</span>
+                        <strong class="stat-value" th:text="${resumen.productosPendientes + ' / ' + resumen.productosRechazados}">0 / 0</strong>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-label">Solicitudes (Pend / Acept / Rech)</span>
+                        <strong class="stat-value" th:text="${resumen.solicitudesPendientes + ' / ' + resumen.solicitudesAceptadas + ' / ' + resumen.solicitudesRechazadas}">0 / 0 / 0</strong>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card" style="margin-top: 1.25rem;">
+                <h2>Productos por categoría</h2>
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Categoría</th>
+                                <th>Estado</th>
+                                <th>Productos asociados</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="cat : ${categorias}">
+                                <td th:text="${cat.nombre}">Categoría</td>
+                                <td th:text="${cat.activa} ? 'Activa' : 'Inactiva'">Activa</td>
+                                <td th:text="${conteoProductos[cat.id]}">0</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

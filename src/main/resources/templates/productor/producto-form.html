@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${esEdicion} ? 'Editar producto — Agromarket' : 'Nuevo producto — Agromarket'">Producto — Agromarket</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+<body>
+    <header th:replace="~{fragments/layout :: header}"></header>
+
+    <main class="container page-content">
+        <section class="card profile-card">
+            <div class="profile-header">
+                <div>
+                    <h1 th:text="${esEdicion} ? 'Editar producto' : 'Publicar nuevo producto'">Publicar nuevo producto</h1>
+                    <p class="muted">Los productos nuevos pasan por revisión antes de mostrarse en el catálogo.</p>
+                </div>
+                <a class="btn btn-secondary" th:href="@{/productor/productos}">Volver</a>
+            </div>
+
+            <div th:if="${errorProducto}" class="alert alert-error" th:text="${errorProducto}"></div>
+            <div th:if="${mensaje}" class="alert alert-info" th:text="${mensaje}"></div>
+
+            <form th:action="${esEdicion} ? @{/productor/productos/{id}/editar(id=${producto.id})} : @{/productor/productos}"
+                  th:object="${productoForm}"
+                  method="post"
+                  enctype="multipart/form-data"
+                  class="form-stack">
+
+                <div class="form-group">
+                    <label for="nombre">Nombre del producto *</label>
+                    <input id="nombre" th:field="*{nombre}" type="text" required maxlength="120">
+                    <span class="field-error" th:if="${#fields.hasErrors('nombre')}" th:errors="*{nombre}"></span>
+                </div>
+
+                <div class="form-group">
+                    <label for="descripcion">Descripción *</label>
+                    <textarea id="descripcion" th:field="*{descripcion}" rows="3" required maxlength="1000"></textarea>
+                    <span class="field-error" th:if="${#fields.hasErrors('descripcion')}" th:errors="*{descripcion}"></span>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="categoriaId">Categoría *</label>
+                        <select id="categoriaId" th:field="*{categoriaId}" required>
+                            <option value="">Selecciona una categoría</option>
+                            <option th:each="cat : ${categorias}" th:value="${cat.id}" th:text="${cat.nombre}"></option>
+                        </select>
+                        <span class="field-error" th:if="${#fields.hasErrors('categoriaId')}" th:errors="*{categoriaId}"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="unidadVenta">Unidad de venta *</label>
+                        <input id="unidadVenta" th:field="*{unidadVenta}" type="text" required maxlength="40" placeholder="kg, bulto, libra, caja">
+                        <span class="field-error" th:if="${#fields.hasErrors('unidadVenta')}" th:errors="*{unidadVenta}"></span>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="precio">Precio en COP *</label>
+                        <input id="precio" th:field="*{precio}" type="number" step="0.01" min="0.01" required>
+                        <span class="field-error" th:if="${#fields.hasErrors('precio')}" th:errors="*{precio}"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="cantidadDisponible">Cantidad disponible *</label>
+                        <input id="cantidadDisponible" th:field="*{cantidadDisponible}" type="number" min="0" required>
+                        <span class="field-error" th:if="${#fields.hasErrors('cantidadDisponible')}" th:errors="*{cantidadDisponible}"></span>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="departamento">Departamento *</label>
+                        <input id="departamento" th:field="*{departamento}" type="text" required maxlength="80">
+                        <span class="field-error" th:if="${#fields.hasErrors('departamento')}" th:errors="*{departamento}"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="municipio">Municipio *</label>
+                        <input id="municipio" th:field="*{municipio}" type="text" required maxlength="80">
+                        <span class="field-error" th:if="${#fields.hasErrors('municipio')}" th:errors="*{municipio}"></span>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="imagenes">Fotografías (JPG, PNG o WEBP, máximo 5 MB c/u)</label>
+                    <input id="imagenes" name="imagenes" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+                    <small th:if="${!cloudinaryConfigurado}" class="muted">
+                        Nota: Cloudinary aún no tiene credenciales configuradas en el entorno; puedes guardar el producto sin fotografías por ahora.
+                    </small>
+                </div>
+
+                <button type="submit" class="btn btn-primary" th:text="${esEdicion} ? 'Guardar cambios' : 'Publicar producto'">Publicar producto</button>
+            </form>
+
+            <div th:if="${esEdicion and producto != null and !#lists.isEmpty(producto.imagenes)}" class="producer-section" style="margin-top: 1.5rem;">
+                <h2>Fotografías actuales</h2>
+                <div class="image-grid">
+                    <div class="image-card" th:each="img : ${producto.imagenes}">
+                        <img th:src="${img.url}" th:alt="${producto.nombre}">
+                        <form th:action="@{/productor/productos/{id}/imagenes/{imgId}/eliminar(id=${producto.id}, imgId=${img.id})}" method="post">
+                            <button type="submit" class="btn btn-secondary btn-sm btn-block">Eliminar</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

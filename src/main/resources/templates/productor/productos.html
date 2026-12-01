@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mis productos — Agromarket</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+<body>
+    <header th:replace="~{fragments/layout :: header}"></header>
+
+    <main class="container page-content">
+        <section class="card">
+            <div class="profile-header">
+                <div>
+                    <h1>Mis publicaciones</h1>
+                    <p class="muted">Administra tus productos agrícolas, inventario y estado de publicación.</p>
+                </div>
+                <a class="btn btn-primary" th:href="@{/productor/productos/nuevo}">+ Nuevo producto</a>
+            </div>
+
+            <div th:if="${param.creado}" class="alert alert-success">
+                Producto creado y enviado a revisión administrativa.
+            </div>
+            <div th:if="${param.actualizado}" class="alert alert-success">
+                Producto actualizado correctamente.
+            </div>
+            <div th:if="${mensaje}" class="alert alert-info" th:text="${mensaje}"></div>
+
+            <div th:if="${#lists.isEmpty(productos)}" class="empty-state">
+                <p>Aún no has publicado productos.</p>
+                <a class="btn btn-secondary" th:href="@{/productor/productos/nuevo}">Publicar mi primer producto</a>
+            </div>
+
+            <div th:if="${!#lists.isEmpty(productos)}" class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Producto</th>
+                            <th>Categoría</th>
+                            <th>Precio (COP)</th>
+                            <th>Disponible</th>
+                            <th>Ubicación</th>
+                            <th>Estado</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="prod : ${productos}">
+                            <td>
+                                <strong th:text="${prod.nombre}">Papa criolla</strong>
+                                <div th:if="${prod.motivoRechazo != null}" class="field-error" th:text="'Motivo: ' + ${prod.motivoRechazo}"></div>
+                            </td>
+                            <td th:text="${prod.categoria.nombre}">Tubérculos</td>
+                            <td th:text="${'$' + #numbers.formatDecimal(prod.precio, 0, 'POINT', 0, 'COMMA') + ' / ' + prod.unidadVenta}">$3.500 / kg</td>
+                            <td th:text="${prod.cantidadDisponible}">100</td>
+                            <td th:text="${prod.municipio + ', ' + prod.departamento}">Tunja, Boyacá</td>
+                            <td>
+                                <span class="badge" th:text="${prod.estado.name()}">PENDIENTE_APROBACION</span>
+                            </td>
+                            <td>
+                                <div class="table-actions">
+                                    <a class="btn btn-secondary btn-sm" th:href="@{/productor/productos/{id}/editar(id=${prod.id})}">Editar</a>
+                                    <form th:if="${prod.estado.name() == 'DISPONIBLE'}" th:action="@{/productor/productos/{id}/agotado(id=${prod.id})}" method="post" class="inline-form">
+                                        <button type="submit" class="btn btn-secondary btn-sm">Agotado</button>
+                                    </form>
+                                    <form th:if="${prod.estado.name() != 'INACTIVO'}" th:action="@{/productor/productos/{id}/desactivar(id=${prod.id})}" method="post" class="inline-form">
+                                        <button type="submit" class="btn btn-secondary btn-sm">Desactivar</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

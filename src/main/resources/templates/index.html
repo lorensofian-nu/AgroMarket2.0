@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${titulo}">Agromarket</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+<body>
+    <header th:replace="~{fragments/layout :: header}"></header>
+
+    <main class="container hero">
+        <h1 th:text="${titulo}">Agromarket</h1>
+        <p class="lead" th:text="${subtitulo}">Conectando el campo con nuevas oportunidades</p>
+        <p class="description">
+            Plataforma web de comercialización agrícola en Colombia para conectar productores y compradores.
+        </p>
+        <div class="hero-actions">
+            <a class="btn btn-primary" th:href="@{/catalogo}">Explorar catálogo</a>
+            <a sec:authorize="isAnonymous()" class="btn btn-secondary" th:href="@{/registro}">Crear cuenta</a>
+            <a sec:authorize="isAnonymous()" class="btn btn-secondary" th:href="@{/login}">Iniciar sesión</a>
+            <a sec:authorize="isAuthenticated()" class="btn btn-secondary" th:href="@{/perfil}">Ir a mi perfil</a>
+        </div>
+    </main>
+
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

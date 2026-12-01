@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+    <header th:fragment="header" class="site-header">
+        <div class="container header-inner">
+            <a class="brand" th:href="@{/}">Agromarket</a>
+            <nav class="nav-links" aria-label="Navegación principal">
+                <a th:href="@{/}">Inicio</a>
+                <a th:href="@{/catalogo}">Catálogo</a>
+                <a sec:authorize="hasRole('COMPRADOR')" th:href="@{/comprador/solicitudes}">Mis solicitudes</a>
+                <a sec:authorize="hasRole('PRODUCTOR')" th:href="@{/productor/productos}">Mis productos</a>
+                <a sec:authorize="hasRole('PRODUCTOR')" th:href="@{/productor/solicitudes}">Solicitudes recibidas</a>
+                <a sec:authorize="hasRole('ADMINISTRADOR')" th:href="@{/admin/dashboard}">Administración</a>
+                <a sec:authorize="isAnonymous()" th:href="@{/login}">Iniciar sesión</a>
+                <a sec:authorize="isAnonymous()" class="btn-nav" th:href="@{/registro}">Registrarse</a>
+                <a sec:authorize="isAuthenticated()" th:href="@{/perfil}">Mi perfil</a>
+                <form sec:authorize="isAuthenticated()" th:action="@{/logout}" method="post" class="inline-form">
+                    <button type="submit" class="btn-nav-outline">Cerrar sesión</button>
+                </form>
+            </nav>
+        </div>
+    </header>
+
+    <footer th:fragment="footer" class="site-footer">
+        <div class="container">
+            <small>Agromarket &mdash; MVP</small>
+        </div>
+    </footer>
+</body>
+</html>

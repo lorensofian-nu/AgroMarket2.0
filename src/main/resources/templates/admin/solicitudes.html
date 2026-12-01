@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Solicitudes Admin — Agromarket</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+<body>
+    <header th:replace="~{fragments/layout :: header}"></header>
+
+    <main class="container page-content admin-layout">
+        <aside th:replace="~{admin/fragments/sidebar :: sidebar}"></aside>
+
+        <section class="admin-main card">
+            <h1>Gestión de solicitudes</h1>
+            <p class="muted">Consulta de solicitudes comerciales y sus estados (solo lectura administrativa).</p>
+
+            <p th:if="${#lists.isEmpty(solicitudes)}" class="muted">No hay solicitudes registradas.</p>
+
+            <div th:if="${!#lists.isEmpty(solicitudes)}" class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Producto</th>
+                            <th>Comprador</th>
+                            <th>Productor</th>
+                            <th>Cantidad</th>
+                            <th>Estado</th>
+                            <th>Fecha</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="sol : ${solicitudes}">
+                            <td th:text="${sol.producto.nombre}">Producto</td>
+                            <td th:text="${sol.comprador.nombre}">Comprador</td>
+                            <td th:text="${sol.productor.nombre}">Productor</td>
+                            <td th:text="${sol.cantidadSolicitada + ' ' + sol.unidad}">10 kg</td>
+                            <td><span class="badge" th:text="${sol.estado.name()}">PENDIENTE</span></td>
+                            <td th:text="${#temporals.format(sol.fechaCreacion, 'dd/MM/yyyy HH:mm')}">fecha</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

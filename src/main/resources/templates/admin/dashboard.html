@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Admin — Agromarket</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+<body>
+    <header th:replace="~{fragments/layout :: header}"></header>
+
+    <main class="container page-content admin-layout">
+        <aside th:replace="~{admin/fragments/sidebar :: sidebar}"></aside>
+
+        <section class="admin-main">
+            <div class="card">
+                <h1>Dashboard administrativo</h1>
+                <p class="muted">Resumen general de la actividad en Agromarket.</p>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <span class="stat-label">Usuarios</span>
+                        <strong class="stat-value" th:text="${resumen.totalUsuarios}">0</strong>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-label">Productos disponibles</span>
+                        <strong class="stat-value" th:text="${resumen.productosDisponibles}">0</strong>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-label">Pendientes de aprobación</span>
+                        <strong class="stat-value" th:text="${resumen.productosPendientes}">0</strong>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-label">Solicitudes comerciales</span>
+                        <strong class="stat-value" th:text="${resumen.totalSolicitudes}">0</strong>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card" style="margin-top: 1.25rem;">
+                <h2>Actividad administrativa reciente</h2>
+                <p th:if="${#lists.isEmpty(auditoria)}" class="muted">Aún no se registran acciones administrativas.</p>
+                <div th:if="${!#lists.isEmpty(auditoria)}" class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Administrador</th>
+                                <th>Acción</th>
+                                <th>Entidad</th>
+                                <th>Detalle</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="reg : ${auditoria}">
+                                <td th:text="${#temporals.format(reg.fecha, 'dd/MM/yyyy HH:mm')}">fecha</td>
+                                <td th:text="${reg.adminCorreo}">admin</td>
+                                <td><span class="badge" th:text="${reg.accion}">ACCION</span></td>
+                                <td th:text="${reg.entidad + (reg.entidadId != null ? ' #' + reg.entidadId : '')}">Entidad</td>
+                                <td th:text="${reg.detalle}">Detalle</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${producto.nombre} + ' — Agromarket'">Detalle — Agromarket</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+<body>
+    <header th:replace="~{fragments/layout :: header}"></header>
+
+    <main class="container page-content">
+        <div style="margin-bottom: 1rem;">
+            <a th:href="@{/catalogo}" class="btn btn-secondary btn-sm">&larr; Volver al catálogo</a>
+        </div>
+
+        <section class="card detail-layout">
+            <div class="detail-gallery">
+                <div th:if="${!#lists.isEmpty(producto.imagenes)}" class="image-grid">
+                    <div class="image-card" th:each="img : ${producto.imagenes}">
+                        <img th:src="${img.url}" th:alt="${producto.nombre}">
+                    </div>
+                </div>
+                <div th:if="${#lists.isEmpty(producto.imagenes)}" class="thumb-placeholder detail-placeholder">
+                    Sin fotografías disponibles
+                </div>
+            </div>
+
+            <div class="detail-info">
+                <span class="badge" th:text="${producto.categoria.nombre}">Categoría</span>
+                <h1 th:text="${producto.nombre}">Nombre del producto</h1>
+                <p class="price detail-price" th:text="${'$' + #numbers.formatDecimal(producto.precio, 0, 'POINT', 0, 'COMMA') + ' COP / ' + producto.unidadVenta}">$3.500 COP / kg</p>
+
+                <dl class="detail-meta">
+                    <div>
+                        <dt>Cantidad disponible</dt>
+                        <dd th:text="${producto.cantidadDisponible} + ' ' + ${producto.unidadVenta}">50 kg</dd>
+                    </div>
+                    <div>
+                        <dt>Ubicación</dt>
+                        <dd th:text="${producto.municipio + ', ' + producto.departamento}">Tunja, Boyacá</dd>
+                    </div>
+                </dl>
+
+                <h2>Descripción</h2>
+                <p th:text="${producto.descripcion}">Descripción del producto.</p>
+
+                <div class="producer-box">
+                    <h2>Información del productor</h2>
+                    <p><strong th:text="${producto.productor.nombre}">Productor</strong></p>
+                    <p th:if="${producto.productor.perfilProductor != null and producto.productor.perfilProductor.nombreFinca != null}"
+                       th:text="'Finca / Unidad: ' + ${producto.productor.perfilProductor.nombreFinca}"></p>
+                    <p th:if="${producto.productor.perfilProductor != null and producto.productor.perfilProductor.descripcion != null}"
+                       class="muted"
+                       th:text="${producto.productor.perfilProductor.descripcion}"></p>
+                    <p th:if="${producto.productor.departamento != null or producto.productor.municipio != null}"
+                       class="muted"
+                       th:text="${(producto.productor.municipio != null ? producto.productor.municipio : '') + (producto.productor.departamento != null ? ', ' + producto.productor.departamento : '')}"></p>
+                </div>
+            </div>
+        </section>
+
+        <section class="card" style="margin-top: 1.5rem;">
+            <h2>Enviar solicitud comercial</h2>
+            <div th:if="${errorSolicitud}" class="alert alert-error" th:text="${errorSolicitud}"></div>
+
+            <div sec:authorize="isAnonymous()">
+                <p class="muted">Para enviar una solicitud comercial al productor debes iniciar sesión como comprador.</p>
+                <a class="btn btn-primary" th:href="@{/login}">Iniciar sesión</a>
+            </div>
+
+            <form sec:authorize="hasRole('COMPRADOR')"
+                  th:action="@{/comprador/solicitudes}"
+                  th:object="${solicitudForm}"
+                  method="post"
+                  class="form-stack">
+                <input type="hidden" th:field="*{productoId}">
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="cantidadSolicitada" th:text="'Cantidad solicitada (' + ${producto.unidadVenta} + ') *'">Cantidad solicitada *</label>
+                        <input id="cantidadSolicitada" th:field="*{cantidadSolicitada}" type="number" min="1" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="mensaje">Mensaje opcional para el productor</label>
+                    <textarea id="mensaje" th:field="*{mensaje}" rows="2" maxlength="500" placeholder="Indica detalles de entrega o consulta comercial"></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-primary">Enviar solicitud</button>
+            </form>
+        </section>
+
+        <section class="card" style="margin-top: 1.5rem;">
+            <h2>Reseñas del producto</h2>
+
+            <div th:if="${exitoResena}" class="alert alert-success" th:text="${exitoResena}"></div>
+            <div th:if="${errorResena}" class="alert alert-error" th:text="${errorResena}"></div>
+
+            <form sec:authorize="hasRole('COMPRADOR')"
+                  th:action="@{/comprador/resenas}"
+                  th:object="${resenaForm}"
+                  method="post"
+                  class="form-stack"
+                  style="margin-bottom: 1.5rem;">
+                <input type="hidden" th:field="*{productoId}">
+
+                <div class="form-group" style="max-width: 220px;">
+                    <label for="calificacion">Calificación (1 a 5) *</label>
+                    <select id="calificacion" th:field="*{calificacion}" required>
+                        <option value="5">5 - Excelente</option>
+                        <option value="4">4 - Muy bueno</option>
+                        <option value="3">3 - Bueno</option>
+                        <option value="2">2 - Regular</option>
+                        <option value="1">1 - Deficiente</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="comentario">Comentario *</label>
+                    <textarea id="comentario" th:field="*{comentario}" rows="2" required maxlength="500" placeholder="Comparte tu opinión sobre el producto"></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-secondary">Publicar reseña</button>
+            </form>
+
+            <p th:if="${#lists.isEmpty(resenas)}" class="muted">Aún no hay reseñas para este producto.</p>
+
+            <div th:if="${!#lists.isEmpty(resenas)}" class="form-stack">
+                <article class="producer-box" th:each="res : ${resenas}">
+                    <div style="display:flex; justify-content:space-between; gap:1rem;">
+                        <strong th:text="${res.autor.nombre}">Autor</strong>
+                        <span class="badge" th:text="${res.calificacion + ' / 5'}">5 / 5</span>
+                    </div>
+                    <p th:text="${res.comentario}">Comentario</p>
+                </article>
+            </div>
+        </section>
+    </main>
+
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

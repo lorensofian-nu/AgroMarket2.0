@@ -1,0 +1,267 @@
+package com.agromarket.services;
+
+import com.agromarket.dto.ProductoForm;
+import com.agromarket.entities.Categoria;
+import com.agromarket.entities.EstadoProducto;
+import com.agromarket.entities.ImagenProducto;
+import com.agromarket.entities.Producto;
+import com.agromarket.entities.Usuario;
+import com.agromarket.repositories.CategoriaRepository;
+import com.agromarket.repositories.ImagenProductoRepository;
+import com.agromarket.repositories.ProductoRepository;
+import com.agromarket.repositories.UsuarioRepository;
+import java.math.BigDecimal;
+import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
+
+/**
+ * Lógica de negocio para publicación, edición, imágenes y moderación de productos.
+ */
+@Service
+public class ProductoService {
+
+    private final ProductoRepository productoRepository;
+    private final CategoriaRepository categoriaRepository;
+    private final ImagenProductoRepository imagenProductoRepository;
+    private final UsuarioRepository usuarioRepository;
+    private final CloudinaryService cloudinaryService;
+
+    public ProductoService(
+            ProductoRepository productoRepository,
+            CategoriaRepository categoriaRepository,
+            ImagenProductoRepository imagenProductoRepository,
+            UsuarioRepository usuarioRepository,
+            CloudinaryService cloudinaryService) {
+        this.productoRepository = productoRepository;
+        this.categoriaRepository = categoriaRepository;
+        this.imagenProductoRepository = imagenProductoRepository;
+        this.usuarioRepository = usuarioRepository;
+        this.cloudinaryService = cloudinaryService;
+    }
+
+    @Transactional(readOnly = true)
+    public List<Categoria> listarCategoriasActivas() {
+        return categoriaRepository.findByActivaTrueOrderByNombreAsc();
+    }
+
+    /**
+     * Consulta el catálogo público devolviendo únicamente productos aprobados y disponibles.
+     */
+    @Transactional(readOnly = true)
+    public Page<Producto> buscarCatalogo(
+            String nombre,
+            Long categoriaId,
+            String departamento,
+            String municipio,
+            Pageable pageable) {
+        return productoRepository.buscarCatalogoDisponible(
+                normalizarFiltro(nombre),
+                categoriaId,
+                normalizarFiltro(departamento),
+                normalizarFiltro(municipio),
+                pageable);
+    }
+
+    /**
+     * Obtiene el detalle de un producto disponible para el catálogo público.
+     */
+    @Transactional(readOnly = true)
+    public Producto buscarDetallePublico(Long productoId) {
+        Producto producto = productoRepository.findByIdAndEstado(productoId, EstadoProducto.DISPONIBLE)
+                .orElseThrow(() -> new IllegalArgumentException("Producto no disponible en el catálogo."));
+        producto.getCategoria().getNombre();
+        producto.getProductor().getNombre();
+        if (producto.getProductor().getPerfilProductor() != null) {
+            producto.getProductor().getPerfilProductor().getNombreFinca();
+        }
+        producto.getImagenes().size();
+        return producto;
+    }
+
+    @Transactional(readOnly = true)
+    public List<Producto> listarPorProductor(String correoProductor) {
+        Usuario productor = buscarUsuario(correoProductor);
+        return productoRepository.findByProductorIdOrderByFechaCreacionDesc(productor.getId());
+    }
+
+    @Transactional(readOnly = true)
+    public Producto buscarPropio(Long productoId, String correoProductor) {
+        Usuario productor = buscarUsuario(correoProductor);
+        return productoRepository.findByIdAndProductorId(productoId, productor.getId())
+                .orElseThrow(() -> new IllegalArgumentException("Producto no encontrado o sin permisos para modificarlo."));
+    }
+
+    @Transactional(readOnly = true)
+    public ProductoForm cargarFormulario(Producto producto) {
+        ProductoForm form = new ProductoForm();
+        form.setNombre(producto.getNombre());
+        form.setDescripcion(producto.getDescripcion());
+        form.setCategoriaId(producto.getCategoria().getId());
+        form.setPrecio(producto.getPrecio());
+        form.setUnidadVenta(producto.getUnidadVenta());
+        form.setCantidadDisponible(producto.getCantidadDisponible());
+        form.setDepartamento(producto.getDepartamento());
+        form.setMunicipio(producto.getMunicipio());
+        return form;
+    }
+
+    /**
+     * Crea un producto nuevo en estado PENDIENTE_APROBACION y sube sus fotografías si se adjuntan.
+     */
+    @Transactional
+    public Producto crear(String correoProductor, ProductoForm form, List<MultipartFile> imagenes) {
+        Usuario productor = buscarUsuario(correoProductor);
+        Categoria categoria = validarYBuscarCategoria(form.getCategoriaId());
+        validarReglasComerciales(form);
+
+        Producto producto = new Producto();
+        producto.setProductor(productor);
+        producto.setEstado(EstadoProducto.PENDIENTE_APROBACION);
+        aplicarDatosFormulario(producto, form, categoria);
+
+        Producto guardado = productoRepository.save(producto);
+        adjuntarImagenes(guardado, imagenes);
+        return productoRepository.save(guardado);
+    }
+
+    /**
+     * Actualiza un producto verificando que pertenezca al productor autenticado.
+     */
+    @Transactional
+    public Producto actualizar(
+            Long productoId,
+            String correoProductor,
+            ProductoForm form,
+            List<MultipartFile> nuevasImagenes) {
+        Producto producto = buscarPropio(productoId, correoProductor);
+        Categoria categoria = validarYBuscarCategoria(form.getCategoriaId());
+        validarReglasComerciales(form);
+
+        aplicarDatosFormulario(producto, form, categoria);
+        if (producto.getEstado() == EstadoProducto.RECHAZADO) {
+            producto.setEstado(EstadoProducto.PENDIENTE_APROBACION);
+            producto.setMotivoRechazo(null);
+        }
+
+        adjuntarImagenes(producto, nuevasImagenes);
+        return productoRepository.save(producto);
+    }
+
+    @Transactional
+    public Producto marcarAgotado(Long productoId, String correoProductor) {
+        Producto producto = buscarPropio(productoId, correoProductor);
+        producto.setEstado(EstadoProducto.AGOTADO);
+        producto.setCantidadDisponible(0);
+        return productoRepository.save(producto);
+    }
+
+    @Transactional
+    public Producto desactivar(Long productoId, String correoProductor) {
+        Producto producto = buscarPropio(productoId, correoProductor);
+        producto.setEstado(EstadoProducto.INACTIVO);
+        return productoRepository.save(producto);
+    }
+
+    @Transactional
+    public void eliminarImagen(Long productoId, Long imagenId, String correoProductor) {
+        Producto producto = buscarPropio(productoId, correoProductor);
+        ImagenProducto imagen = imagenProductoRepository.findByIdAndProductoId(imagenId, producto.getId())
+                .orElseThrow(() -> new IllegalArgumentException("Imagen no encontrada para este producto."));
+
+        cloudinaryService.eliminarImagen(imagen.getPublicId());
+        producto.getImagenes().remove(imagen);
+        productoRepository.save(producto);
+    }
+
+    /**
+     * Aprueba una publicación para que quede disponible en el catálogo.
+     */
+    @Transactional
+    public Producto aprobar(Long productoId) {
+        Producto producto = productoRepository.findById(productoId)
+                .orElseThrow(() -> new IllegalArgumentException("Producto no encontrado."));
+        producto.setEstado(producto.getCantidadDisponible() > 0 ? EstadoProducto.DISPONIBLE : EstadoProducto.AGOTADO);
+        producto.setMotivoRechazo(null);
+        return productoRepository.save(producto);
+    }
+
+    /**
+     * Rechaza una publicación indicando el motivo de moderación.
+     */
+    @Transactional
+    public Producto rechazar(Long productoId, String motivo) {
+        if (motivo == null || motivo.trim().isEmpty()) {
+            throw new IllegalArgumentException("Debes indicar el motivo del rechazo.");
+        }
+        Producto producto = productoRepository.findById(productoId)
+                .orElseThrow(() -> new IllegalArgumentException("Producto no encontrado."));
+        producto.setEstado(EstadoProducto.RECHAZADO);
+        producto.setMotivoRechazo(motivo.trim());
+        return productoRepository.save(producto);
+    }
+
+    private void adjuntarImagenes(Producto producto, List<MultipartFile> imagenes) {
+        if (imagenes == null || imagenes.isEmpty()) {
+            return;
+        }
+        int siguienteOrden = producto.getImagenes().size();
+        for (MultipartFile archivo : imagenes) {
+            if (archivo == null || archivo.isEmpty()) {
+                continue;
+            }
+            CloudinaryService.ImagenSubida subida = cloudinaryService.subirImagen(archivo);
+            ImagenProducto imagen = new ImagenProducto();
+            imagen.setProducto(producto);
+            imagen.setUrl(subida.url());
+            imagen.setPublicId(subida.publicId());
+            imagen.setOrden(siguienteOrden++);
+            producto.getImagenes().add(imagen);
+        }
+    }
+
+    private void aplicarDatosFormulario(Producto producto, ProductoForm form, Categoria categoria) {
+        producto.setNombre(form.getNombre().trim());
+        producto.setDescripcion(form.getDescripcion().trim());
+        producto.setCategoria(categoria);
+        producto.setPrecio(form.getPrecio());
+        producto.setUnidadVenta(form.getUnidadVenta().trim());
+        producto.setCantidadDisponible(form.getCantidadDisponible());
+        producto.setDepartamento(form.getDepartamento().trim());
+        producto.setMunicipio(form.getMunicipio().trim());
+    }
+
+    private void validarReglasComerciales(ProductoForm form) {
+        if (form.getPrecio() == null || form.getPrecio().compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("El precio debe ser mayor que cero.");
+        }
+        if (form.getCantidadDisponible() == null || form.getCantidadDisponible() < 0) {
+            throw new IllegalArgumentException("La cantidad disponible no puede ser negativa.");
+        }
+    }
+
+    private Categoria validarYBuscarCategoria(Long categoriaId) {
+        Categoria categoria = categoriaRepository.findById(categoriaId)
+                .orElseThrow(() -> new IllegalArgumentException("La categoría seleccionada no existe."));
+        if (!categoria.isActiva()) {
+            throw new IllegalArgumentException("La categoría seleccionada está inactiva.");
+        }
+        return categoria;
+    }
+
+    private Usuario buscarUsuario(String correo) {
+        return usuarioRepository.findByCorreoIgnoreCase(correo)
+                .orElseThrow(() -> new IllegalArgumentException("Usuario no encontrado."));
+    }
+
+    private String normalizarFiltro(String valor) {
+        if (valor == null) {
+            return null;
+        }
+        String trimmed = valor.trim();
+        return trimmed.isEmpty() ? null : trimmed;
+    }
+}

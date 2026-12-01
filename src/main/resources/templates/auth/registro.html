@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registro — Agromarket</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+<body>
+    <header th:replace="~{fragments/layout :: header}"></header>
+
+    <main class="container page-content">
+        <section class="card auth-card">
+            <h1>Crear cuenta</h1>
+            <p class="muted">Regístrate como comprador, productor o ambos.</p>
+
+            <div th:if="${errorRegistro}" class="alert alert-error" th:text="${errorRegistro}"></div>
+
+            <form th:action="@{/registro}" th:object="${registroForm}" method="post" class="form-stack">
+                <div th:if="${#fields.hasGlobalErrors()}" class="alert alert-error">
+                    <p th:each="err : ${#fields.globalErrors()}" th:text="${err}"></p>
+                </div>
+
+                <div class="form-group">
+                    <label for="nombre">Nombre completo *</label>
+                    <input id="nombre" th:field="*{nombre}" type="text" required maxlength="100" autocomplete="name">
+                    <span class="field-error" th:if="${#fields.hasErrors('nombre')}" th:errors="*{nombre}"></span>
+                </div>
+
+                <div class="form-group">
+                    <label for="correo">Correo electrónico *</label>
+                    <input id="correo" th:field="*{correo}" type="email" required maxlength="150" autocomplete="email">
+                    <span class="field-error" th:if="${#fields.hasErrors('correo')}" th:errors="*{correo}"></span>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="password">Contraseña * (mínimo 6 caracteres)</label>
+                        <input id="password" th:field="*{password}" type="password" required minlength="6" maxlength="100" autocomplete="new-password">
+                        <span class="field-error" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="confirmarPassword">Confirmar contraseña *</label>
+                        <input id="confirmarPassword" th:field="*{confirmarPassword}" type="password" required minlength="6" maxlength="100" autocomplete="new-password">
+                        <span class="field-error" th:if="${#fields.hasErrors('confirmarPassword')}" th:errors="*{confirmarPassword}"></span>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="telefono">Teléfono</label>
+                    <input id="telefono" th:field="*{telefono}" type="tel" maxlength="20" autocomplete="tel">
+                    <span class="field-error" th:if="${#fields.hasErrors('telefono')}" th:errors="*{telefono}"></span>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="departamento">Departamento</label>
+                        <input id="departamento" th:field="*{departamento}" type="text" maxlength="80">
+                        <span class="field-error" th:if="${#fields.hasErrors('departamento')}" th:errors="*{departamento}"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="municipio">Municipio</label>
+                        <input id="municipio" th:field="*{municipio}" type="text" maxlength="80">
+                        <span class="field-error" th:if="${#fields.hasErrors('municipio')}" th:errors="*{municipio}"></span>
+                    </div>
+                </div>
+
+                <fieldset class="form-group roles-fieldset">
+                    <legend>Tipo de cuenta *</legend>
+                    <label class="checkbox-label">
+                        <input type="checkbox" th:field="*{rolComprador}">
+                        <span>Comprador (consultar productos y enviar solicitudes)</span>
+                    </label>
+                    <label class="checkbox-label">
+                        <input type="checkbox" th:field="*{rolProductor}">
+                        <span>Productor (publicar productos y gestionar solicitudes)</span>
+                    </label>
+                </fieldset>
+
+                <button type="submit" class="btn btn-primary btn-block">Registrarme</button>
+            </form>
+
+            <p class="auth-footer">
+                ¿Ya tienes cuenta? <a th:href="@{/login}">Inicia sesión</a>
+            </p>
+        </section>
+    </main>
+
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

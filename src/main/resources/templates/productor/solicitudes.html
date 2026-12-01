@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Solicitudes recibidas — Agromarket</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+<body>
+    <header th:replace="~{fragments/layout :: header}"></header>
+
+    <main class="container page-content">
+        <section class="card">
+            <div class="profile-header">
+                <div>
+                    <h1>Solicitudes recibidas</h1>
+                    <p class="muted">Revisa y responde las solicitudes comerciales de compradores sobre tus productos.</p>
+                </div>
+                <a class="btn btn-secondary" th:href="@{/productor/productos}">Mis productos</a>
+            </div>
+
+            <div th:if="${mensaje}" class="alert alert-success" th:text="${mensaje}"></div>
+            <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
+
+            <div th:if="${#lists.isEmpty(solicitudes)}" class="empty-state">
+                <p>No has recibido solicitudes comerciales todavía.</p>
+            </div>
+
+            <div th:if="${!#lists.isEmpty(solicitudes)}" class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Producto</th>
+                            <th>Comprador</th>
+                            <th>Cantidad</th>
+                            <th>Mensaje</th>
+                            <th>Estado</th>
+                            <th>Gestionar</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="sol : ${solicitudes}">
+                            <td th:text="${sol.producto.nombre}">Producto</td>
+                            <td>
+                                <strong th:text="${sol.comprador.nombre}">Comprador</strong>
+                                <div class="muted" style="margin-bottom:0; font-size:0.82rem;" th:text="${sol.comprador.correo}">correo</div>
+                            </td>
+                            <td th:text="${sol.cantidadSolicitada + ' ' + sol.unidad}">10 kg</td>
+                            <td th:text="${sol.mensaje != null ? sol.mensaje : '—'}">—</td>
+                            <td><span class="badge" th:text="${sol.estado.name()}">PENDIENTE</span></td>
+                            <td>
+                                <form th:if="${sol.estado.name() == 'PENDIENTE'}"
+                                      th:action="@{/productor/solicitudes/{id}/responder(id=${sol.id})}"
+                                      method="post"
+                                      class="form-stack"
+                                      style="gap:0.4rem;">
+                                    <input type="text" name="respuestaProductor" maxlength="500" placeholder="Respuesta opcional">
+                                    <div class="table-actions">
+                                        <button type="submit" name="estado" value="ACEPTADA" class="btn btn-primary btn-sm">Aceptar</button>
+                                        <button type="submit" name="estado" value="RECHAZADA" class="btn btn-secondary btn-sm">Rechazar</button>
+                                    </div>
+                                </form>
+                                <span th:if="${sol.estado.name() != 'PENDIENTE'}"
+                                      class="muted"
+                                      th:text="${sol.respuestaProductor != null ? sol.respuestaProductor : 'Gestionada'}">Gestionada</span>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mi perfil — Agromarket</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+<body>
+    <header th:replace="~{fragments/layout :: header}"></header>
+
+    <main class="container page-content">
+        <section class="card profile-card">
+            <div class="profile-header">
+                <div>
+                    <h1>Mi perfil</h1>
+                    <p class="muted" th:text="${usuario.correo}">correo@ejemplo.com</p>
+                </div>
+                <div class="badges">
+                    <span class="badge" th:each="rol : ${usuario.roles}" th:text="${rol.name()}">COMPRADOR</span>
+                </div>
+            </div>
+
+            <div th:if="${param.actualizado}" class="alert alert-success">
+                Tu perfil se actualizó correctamente.
+            </div>
+
+            <form th:action="@{/perfil}" th:object="${perfilForm}" method="post" class="form-stack">
+                <h2>Información personal</h2>
+
+                <div class="form-group">
+                    <label for="nombre">Nombre completo *</label>
+                    <input id="nombre" th:field="*{nombre}" type="text" required maxlength="100">
+                    <span class="field-error" th:if="${#fields.hasErrors('nombre')}" th:errors="*{nombre}"></span>
+                </div>
+
+                <div class="form-group">
+                    <label for="telefono">Teléfono</label>
+                    <input id="telefono" th:field="*{telefono}" type="tel" maxlength="20">
+                    <span class="field-error" th:if="${#fields.hasErrors('telefono')}" th:errors="*{telefono}"></span>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="departamento">Departamento</label>
+                        <input id="departamento" th:field="*{departamento}" type="text" maxlength="80">
+                        <span class="field-error" th:if="${#fields.hasErrors('departamento')}" th:errors="*{departamento}"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="municipio">Municipio</label>
+                        <input id="municipio" th:field="*{municipio}" type="text" maxlength="80">
+                        <span class="field-error" th:if="${#fields.hasErrors('municipio')}" th:errors="*{municipio}"></span>
+                    </div>
+                </div>
+
+                <div sec:authorize="hasRole('PRODUCTOR')" class="producer-section">
+                    <h2>Perfil de productor</h2>
+
+                    <div class="form-group">
+                        <label for="nombreFinca">Nombre de la finca o unidad productiva</label>
+                        <input id="nombreFinca" th:field="*{nombreFinca}" type="text" maxlength="120">
+                        <span class="field-error" th:if="${#fields.hasErrors('nombreFinca')}" th:errors="*{nombreFinca}"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="descripcionFinca">Descripción comercial</label>
+                        <textarea id="descripcionFinca" th:field="*{descripcionFinca}" rows="3" maxlength="500"></textarea>
+                        <span class="field-error" th:if="${#fields.hasErrors('descripcionFinca')}" th:errors="*{descripcionFinca}"></span>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="departamentoFinca">Departamento de producción</label>
+                            <input id="departamentoFinca" th:field="*{departamentoFinca}" type="text" maxlength="80">
+                            <span class="field-error" th:if="${#fields.hasErrors('departamentoFinca')}" th:errors="*{departamentoFinca}"></span>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="municipioFinca">Municipio de producción</label>
+                            <input id="municipioFinca" th:field="*{municipioFinca}" type="text" maxlength="80">
+                            <span class="field-error" th:if="${#fields.hasErrors('municipioFinca')}" th:errors="*{municipioFinca}"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary">Guardar cambios</button>
+            </form>
+        </section>
+    </main>
+
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

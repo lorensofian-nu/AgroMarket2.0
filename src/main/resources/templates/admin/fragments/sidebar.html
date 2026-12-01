@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+    <aside th:fragment="sidebar" class="admin-sidebar card">
+        <h2>Administración</h2>
+        <nav class="sidebar-nav" aria-label="Menú administrativo">
+            <a th:href="@{/admin/dashboard}" th:classappend="${modulo == 'dashboard'} ? 'active' : ''">Dashboard</a>
+            <a th:href="@{/admin/usuarios}" th:classappend="${modulo == 'usuarios'} ? 'active' : ''">Usuarios</a>
+            <a th:href="@{/admin/productos}" th:classappend="${modulo == 'productos'} ? 'active' : ''">Productos</a>
+            <a th:href="@{/admin/categorias}" th:classappend="${modulo == 'categorias'} ? 'active' : ''">Categorías</a>
+            <a th:href="@{/admin/solicitudes}" th:classappend="${modulo == 'solicitudes'} ? 'active' : ''">Solicitudes</a>
+            <a th:href="@{/admin/reportes}" th:classappend="${modulo == 'reportes'} ? 'active' : ''">Reportes</a>
+        </nav>
+    </aside>
+</body>
+</html>
