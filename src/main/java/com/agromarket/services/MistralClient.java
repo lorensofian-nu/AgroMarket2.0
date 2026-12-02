@@ -19,17 +19,12 @@ public class MistralClient {
     private final String apiKey;
     private final String model;
 
-    public MistralClient(String baseUrl, String apiKey, String model) {
-        this(RestClient.builder().baseUrl(baseUrl).build(), apiKey, model);
-    }
-
     @Autowired
     public MistralClient(
             @Value("${agromarket.ai.mistral.base-url:https://api.mistral.ai}") String baseUrl,
             @Value("${agromarket.ai.mistral.api-key:}") String apiKey,
-            @Value("${agromarket.ai.mistral.model:mistral-small-latest}") String model,
-            RestClient.Builder restClientBuilder) {
-        this(restClientBuilder.baseUrl(baseUrl).build(), apiKey, model);
+            @Value("${agromarket.ai.mistral.model:mistral-small-latest}") String model) {
+        this(RestClient.builder().baseUrl(baseUrl).build(), apiKey, model);
     }
 
     MistralClient(RestClient restClient, String apiKey, String model) {
