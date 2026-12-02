@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Resultado de predicción — Agromarket')}"></head>
+<body>
+    <header th:replace="~{fragments/layout :: header}"></header>
+
+    <main class="container page-content">
+        <div style="margin-bottom: 1rem;">
+            <a th:href="@{/predicciones}" class="btn btn-secondary btn-sm">&larr; Volver a predicciones</a>
+        </div>
+
+        <section class="card" style="margin-bottom: 1.5rem;">
+            <div class="profile-header">
+                <div>
+                    <span class="badge" th:text="${resultado.prediccion().metodo}">Regresión lineal</span>
+                    <h1 style="margin-top: 0.4rem;" th:text="${resultado.prediccion().producto.nombre}">Producto</h1>
+                    <p class="muted" style="margin-bottom: 0;"
+                       th:text="'Región: ' + ${resultado.prediccion().region} + ' · Unidad: ' + ${resultado.prediccion().unidadMedida}">
+                        Región · Unidad
+                    </p>
+                </div>
+                <div style="text-align: right;">
+                    <span class="muted" style="display: block; font-size: 0.85rem;">Precio estimado para <strong th:text="${resultado.prediccion().fechaObjetivo}">2026-12-15</strong></span>
+                    <span class="price" style="font-size: 1.8rem;"
+                          th:text="${'$' + #numbers.formatDecimal(resultado.prediccion().precioEstimado, 0, 'POINT', 0, 'COMMA') + ' COP / ' + resultado.prediccion().unidadMedida}">
+                        $0 COP / kg
+                    </span>
+                </div>
+            </div>
+
+            <div class="alert alert-info" th:text="${resultado.prediccion().observacion}">
+                Estimación orientativa.
+            </div>
+
+            <div class="stats-grid" th:if="${resultado.estadisticas().cantidadRegistros() > 0}">
+                <div class="stat-box">
+                    <span class="muted">Registros analizados</span>
+                    <strong th:text="${resultado.prediccion().cantidadDatos}">0</strong>
+                </div>
+                <div class="stat-box">
+                    <span class="muted">Precio más reciente</span>
+                    <strong th:text="${'$' + #numbers.formatDecimal(resultado.estadisticas().precioReciente(), 0, 'POINT', 0, 'COMMA')}">$0</strong>
+                </div>
+                <div class="stat-box">
+                    <span class="muted">Promedio histórico</span>
+                    <strong th:text="${'$' + #numbers.formatDecimal(resultado.estadisticas().precioPromedio(), 0, 'POINT', 0, 'COMMA')}">$0</strong>
+                </div>
+                <div class="stat-box">
+                    <span class="muted">Mínimo / Máximo</span>
+                    <strong th:text="${'$' + #numbers.formatDecimal(resultado.estadisticas().precioMinimo(), 0, 'POINT', 0, 'COMMA') + ' - $' + #numbers.formatDecimal(resultado.estadisticas().precioMaximo(), 0, 'POINT', 0, 'COMMA')}">$0</strong>
+                </div>
+                <div class="stat-box">
+                    <span class="muted">Variación del periodo</span>
+                    <strong th:text="${resultado.estadisticas().variacionPorcentual() + '%'}">0%</strong>
+                </div>
+                <div class="stat-box">
+                    <span class="muted">Tendencia general</span>
+                    <strong th:text="${resultado.estadisticas().tendencia()}">ESTABLE</strong>
+                </div>
+            </div>
+        </section>
+
+        <section class="card" style="margin-bottom: 1.5rem;">
+            <h2>Comportamiento histórico y estimación</h2>
+            <p class="muted">Línea verde: historial registrado. Línea naranja punteada: proyección orientativa al horizonte elegido.</p>
+            <div style="width: 100%; overflow-x: auto;">
+                <canvas id="prediccionChart" width="900" height="320" style="max-width: 100%; height: auto;"></canvas>
+            </div>
+        </section>
+
+        <section class="card">
+            <h2>Serie histórica utilizada</h2>
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Fecha</th>
+                            <th>Precio</th>
+                            <th>Fuente</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="h : ${resultado.historial()}">
+                            <td th:text="${h.fechaPrecio}">2026-11-01</td>
+                            <td th:text="${'$' + #numbers.formatDecimal(h.precio, 0, 'POINT', 0, 'COMMA') + ' / ' + h.unidadMedida}">$0</td>
+                            <td th:text="${h.fuente}">Fuente</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+
+    <script th:inline="javascript">
+        window.PREDICCION_DATA = {
+            historial: /*[[${resultado.historial().![new java.util.AbstractMap.SimpleEntry(fechaPrecio.toString(), precio)]}]]*/ [],
+            fechaObjetivo: /*[[${resultado.prediccion().fechaObjetivo.toString()}]]*/ '',
+            precioEstimado: /*[[${resultado.prediccion().precioEstimado}]]*/ 0
+        };
+    </script>
+    <script th:src="@{/js/prediccion.js}"></script>
+</body>
+</html>
