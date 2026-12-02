@@ -31,6 +31,7 @@ public class SecurityConfig {
                         .permitAll()
                         .requestMatchers(HttpMethod.POST, "/predicciones/historial").hasAnyRole("PRODUCTOR", "ADMINISTRADOR")
                         .requestMatchers(HttpMethod.POST, "/predicciones/generar").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/asistente/chat").permitAll()
                         .requestMatchers("/admin/**").hasRole("ADMINISTRADOR")
                         .requestMatchers("/productor/**").hasRole("PRODUCTOR")
                         .requestMatchers("/comprador/**").hasRole("COMPRADOR")

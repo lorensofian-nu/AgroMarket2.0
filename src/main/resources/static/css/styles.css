@@ -884,6 +884,228 @@ a {
     color: #164e63;
 }
 
+.agrobot-widget {
+    position: fixed;
+    right: 1.25rem;
+    bottom: 1.25rem;
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.75rem;
+}
+
+.agrobot-toggle {
+    background: linear-gradient(135deg, #85CC4E 0%, #A4DF6E 100%);
+    color: #16300E;
+    border: 2px solid #5B9E29;
+    border-radius: 999px;
+    padding: 0.65rem 1.2rem;
+    font-family: 'Poppins', sans-serif;
+    font-weight: 700;
+    font-size: 0.95rem;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(91, 158, 41, 0.28);
+    transition: transform 0.15s ease;
+}
+
+.agrobot-toggle:hover {
+    transform: translateY(-2px);
+}
+
+.agrobot-panel {
+    width: min(370px, calc(100vw - 2rem));
+    background-color: var(--color-surface);
+    border: 1.5px solid var(--color-border);
+    border-radius: 16px;
+    box-shadow: 0 14px 36px rgba(22, 48, 14, 0.2);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+.agrobot-hidden {
+    display: none;
+}
+
+.agrobot-header {
+    background: linear-gradient(135deg, #8CD354 0%, #B2E67E 100%);
+    padding: 0.85rem 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.agrobot-header-info {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    color: #16300E;
+}
+
+.agrobot-avatar {
+    position: relative;
+    width: 38px;
+    height: 38px;
+    background-color: var(--color-cream);
+    border-radius: 50%;
+    padding: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.agrobot-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.agrobot-status-dot {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 10px;
+    height: 10px;
+    background-color: #22c55e;
+    border: 2px solid #ffffff;
+    border-radius: 50%;
+}
+
+.agrobot-status-text {
+    display: block;
+    font-size: 0.78rem;
+    color: #274D1A;
+}
+
+.agrobot-close {
+    background: transparent;
+    border: none;
+    color: #16300E;
+    font-size: 1.4rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.agrobot-messages {
+    padding: 0.9rem;
+    height: 290px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    background-color: #F4FCEB;
+}
+
+.agrobot-msg {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    max-width: 88%;
+}
+
+.agrobot-msg-bot {
+    align-self: flex-start;
+}
+
+.agrobot-msg-user {
+    align-self: flex-end;
+}
+
+.agrobot-bubble {
+    padding: 0.6rem 0.85rem;
+    border-radius: 12px;
+    font-size: 0.88rem;
+    line-height: 1.45;
+    white-space: pre-line;
+}
+
+.agrobot-msg-bot .agrobot-bubble {
+    background-color: #ffffff;
+    color: var(--color-text);
+    border: 1px solid var(--color-border);
+    border-bottom-left-radius: 4px;
+}
+
+.agrobot-msg-user .agrobot-bubble {
+    background-color: var(--color-primary);
+    color: #16300E;
+    font-weight: 500;
+    border-bottom-right-radius: 4px;
+}
+
+.agrobot-products {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+.agrobot-product-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    padding: 0.5rem 0.7rem;
+    background-color: #ffffff;
+    border: 1px solid var(--color-border);
+    border-left: 3px solid var(--color-harvest);
+    border-radius: 8px;
+    text-decoration: none;
+    color: var(--color-text);
+    font-size: 0.82rem;
+}
+
+.agrobot-product-card:hover {
+    background-color: var(--color-mint);
+}
+
+.agrobot-product-card strong {
+    color: var(--color-primary-dark);
+}
+
+.agrobot-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    padding: 0.5rem 0.75rem;
+    background-color: var(--color-surface);
+    border-top: 1px solid var(--color-border);
+}
+
+.agrobot-chip {
+    background-color: var(--color-mint);
+    color: #16300E;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    padding: 0.22rem 0.6rem;
+    font-size: 0.76rem;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.agrobot-chip:hover {
+    background-color: var(--color-primary);
+}
+
+.agrobot-form {
+    display: flex;
+    gap: 0.45rem;
+    padding: 0.65rem 0.75rem;
+    background-color: var(--color-surface);
+    border-top: 1px solid var(--color-border);
+}
+
+.agrobot-form input {
+    flex: 1;
+    min-width: 0;
+    font: inherit;
+    font-size: 0.86rem;
+    padding: 0.45rem 0.65rem;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    background-color: #ffffff;
+}
+
 .product-body {
     padding: 1.15rem;
     display: flex;

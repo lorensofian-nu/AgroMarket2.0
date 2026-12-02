@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title th:text="${pageTitle}">Agromarket</title>
+    <meta name="_csrf" th:if="${_csrf != null}" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:if="${_csrf != null}" th:content="${_csrf.headerName}">
     <link rel="icon" type="image/png" th:href="@{/images/logo-agromarket.png}">
     <link rel="stylesheet" th:href="@{/css/styles.css}">
 </head>
@@ -87,6 +89,48 @@
                 <small>&copy; 2026 Agromarket &mdash; Comercialización agrícola directa</small>
             </div>
         </div>
+
+        <div class="agrobot-widget" aria-live="polite">
+            <div id="agrobot-panel" class="agrobot-panel agrobot-hidden" role="dialog" aria-label="Asistente AgroBot">
+                <div class="agrobot-header">
+                    <div class="agrobot-header-info">
+                        <div class="agrobot-avatar">
+                            <img th:src="@{/images/logo-agromarket.png}" alt="AgroBot">
+                            <span class="agrobot-status-dot"></span>
+                        </div>
+                        <div>
+                            <strong>AgroBot</strong>
+                            <span class="agrobot-status-text">En línea</span>
+                        </div>
+                    </div>
+                    <button type="button" id="agrobot-close" class="agrobot-close" aria-label="Cerrar chat">&times;</button>
+                </div>
+
+                <div id="agrobot-messages" class="agrobot-messages">
+                    <div class="agrobot-msg agrobot-msg-bot">
+                        <div class="agrobot-bubble">
+                            ¡Hola! Soy AgroBot. Pídeme recomendaciones de productos (por precio, región o categoría), estimaciones de precios de hoy o dudas sobre cómo comprar.
+                        </div>
+                    </div>
+                </div>
+
+                <div id="agrobot-chips" class="agrobot-chips">
+                    <button type="button" class="agrobot-chip">Recomiéndame productos</button>
+                    <button type="button" class="agrobot-chip">Precios estimados hoy</button>
+                    <button type="button" class="agrobot-chip">¿Cómo comprar?</button>
+                </div>
+
+                <form id="agrobot-form" class="agrobot-form">
+                    <input id="agrobot-input" type="text" maxlength="500" placeholder="Ej. Frutas en Antioquia por menos de 5000..." autocomplete="off">
+                    <button type="submit" class="btn btn-primary btn-sm">Enviar</button>
+                </form>
+            </div>
+
+            <button type="button" id="agrobot-toggle" class="agrobot-toggle" aria-expanded="false" aria-controls="agrobot-panel">
+                <span>AgroBot</span>
+            </button>
+        </div>
+        <script th:src="@{/js/asistente.js}"></script>
     </footer>
 </body>
 </html>
