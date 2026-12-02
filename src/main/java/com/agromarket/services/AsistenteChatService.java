@@ -231,11 +231,8 @@ public class AsistenteChatService {
     }
 
     private boolean esConsultaPlataforma(String normalizado) {
-        return normalizado.contains("como compr")
-                || normalizado.contains("como env")
+        return (normalizado.contains("como") && (normalizado.contains("compr") || normalizado.contains("public") || normalizado.contains("vend") || normalizado.contains("env")))
                 || normalizado.contains("solicitud")
-                || normalizado.contains("como public")
-                || normalizado.contains("como vend")
                 || normalizado.contains("resena")
                 || normalizado.contains("calificar")
                 || normalizado.contains("ayuda");
