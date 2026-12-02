@@ -22,14 +22,14 @@ public class GeminiClient {
     public GeminiClient(
             @Value("${agromarket.ai.gemini.base-url:https://generativelanguage.googleapis.com}") String baseUrl,
             @Value("${agromarket.ai.gemini.api-key:}") String apiKey,
-            @Value("${agromarket.ai.gemini.model:gemini-2.5-flash}") String model) {
+            @Value("${agromarket.ai.gemini.model:gemini-3.5-flash-lite}") String model) {
         this(RestClient.builder().baseUrl(baseUrl).build(), apiKey, model);
     }
 
     GeminiClient(RestClient restClient, String apiKey, String model) {
         this.restClient = restClient;
         this.apiKey = apiKey != null ? apiKey.trim() : "";
-        this.model = (model != null && !model.trim().isEmpty()) ? model.trim() : "gemini-2.5-flash";
+        this.model = (model != null && !model.trim().isEmpty()) ? model.trim() : "gemini-3.5-flash-lite";
     }
 
     public boolean isConfigured() {

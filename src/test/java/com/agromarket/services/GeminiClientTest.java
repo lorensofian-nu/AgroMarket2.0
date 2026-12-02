@@ -20,7 +20,7 @@ class GeminiClientTest {
         AtomicReference<String> bodyRecibido = new AtomicReference<>();
 
         HttpServer server = HttpServer.create(new InetSocketAddress(0), 0);
-        server.createContext("/v1beta/models/gemini-2.5-flash:generateContent", exchange -> {
+        server.createContext("/v1beta/models/gemini-3.5-flash-lite:generateContent", exchange -> {
             uriRecibida.set(exchange.getRequestURI().toString());
             bodyRecibido.set(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
             String json = """
@@ -48,7 +48,7 @@ class GeminiClientTest {
 
         try {
             String baseUrl = "http://localhost:" + server.getAddress().getPort();
-            GeminiClient client = new GeminiClient(baseUrl, "test-gemini-key", "gemini-2.5-flash");
+            GeminiClient client = new GeminiClient(baseUrl, "test-gemini-key", "gemini-3.5-flash-lite");
             assertTrue(client.isConfigured());
 
             String respuesta = client.generarRespuesta("Contexto AgroMarket", "¿Qué me recomiendas?");
