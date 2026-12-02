@@ -18,6 +18,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -49,16 +50,19 @@ public class AsistenteChatService {
     private final CategoriaRepository categoriaRepository;
     private final PrediccionPrecioService prediccionPrecioService;
     private final MistralClient mistralClient;
+    private final boolean fallbackEnabled;
 
     public AsistenteChatService(
             ProductoRepository productoRepository,
             CategoriaRepository categoriaRepository,
             PrediccionPrecioService prediccionPrecioService,
-            MistralClient mistralClient) {
+            MistralClient mistralClient,
+            @Value("${agromarket.ai.mistral.fallback-enabled:false}") boolean fallbackEnabled) {
         this.productoRepository = productoRepository;
         this.categoriaRepository = categoriaRepository;
         this.prediccionPrecioService = prediccionPrecioService;
         this.mistralClient = mistralClient;
+        this.fallbackEnabled = fallbackEnabled;
     }
 
     public boolean isMistralConfigured() {
@@ -66,8 +70,8 @@ public class AsistenteChatService {
     }
 
     /**
-     * Procesa la consulta del usuario extrayendo criterios reales del catálogo y predicciones.
-     * Si Mistral AI está configurado, redacta la respuesta usando ese contexto (RAG) con fallback local.
+     * Procesa la consulta del usuario extrayendo criterios reales del catálogo y predicciones
+     * como contexto RAG para Mistral AI. Solo usa respaldo local si fallbackEnabled es true.
      */
     @Transactional(readOnly = true)
     public ChatRespuestaDTO responder(String mensajeOriginal) {
@@ -75,32 +79,40 @@ public class AsistenteChatService {
             throw new IllegalArgumentException("Escribe una consulta para poder ayudarte.");
         }
 
+        if (!mistralClient.isConfigured() && !fallbackEnabled) {
+            throw new IllegalStateException("Mistral AI no está configurado. Define MISTRAL_API_KEY en el entorno.");
+        }
+
         String normalizado = normalizar(mensajeOriginal);
-        ChatRespuestaDTO respuestaLocal;
+        ChatRespuestaDTO contextoRag;
 
         if (esConsultaPlataforma(normalizado)) {
-            respuestaLocal = responderConsultaPlataforma(normalizado);
+            contextoRag = responderConsultaPlataforma(normalizado);
         } else if (esConsultaPrediccionPrecios(normalizado)) {
-            respuestaLocal = responderPreciosHoy();
+            contextoRag = responderPreciosHoy();
         } else {
-            respuestaLocal = recomendarProductos(normalizado);
+            contextoRag = recomendarProductos(normalizado);
         }
 
         if (!mistralClient.isConfigured()) {
-            return respuestaLocal;
+            return contextoRag;
         }
 
         try {
-            String systemPrompt = construirSystemPrompt(respuestaLocal);
+            String systemPrompt = construirSystemPrompt(contextoRag);
             String textoMistral = mistralClient.generarRespuesta(systemPrompt, mensajeOriginal.trim());
             return new ChatRespuestaDTO(
                     textoMistral,
-                    respuestaLocal.productos(),
-                    respuestaLocal.sugerencias(),
+                    contextoRag.productos(),
+                    contextoRag.sugerencias(),
                     "mistral");
         } catch (RuntimeException ex) {
+            if (!fallbackEnabled) {
+                log.error("Error al consultar Mistral AI (respaldo local desactivado): {}", ex.getMessage());
+                throw new IllegalStateException("No fue posible obtener respuesta de Mistral AI en este momento.", ex);
+            }
             log.warn("Fallo al consultar Mistral AI, usando respaldo local: {}", ex.getMessage());
-            return respuestaLocal;
+            return contextoRag;
         }
     }
 

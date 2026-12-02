@@ -56,7 +56,17 @@ public class AsistenteChatController {
                         "Escribe una consulta válida (máximo 500 caracteres).",
                         List.of(),
                         List.of("Recomiéndame productos", "Precios estimados hoy"),
-                        "local"));
+                        "mistral"));
+    }
+
+    @ExceptionHandler(IllegalStateException.class)
+    public ResponseEntity<ChatRespuestaDTO> manejarErrorProveedorIa(IllegalStateException ex) {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(new ChatRespuestaDTO(
+                        ex.getMessage(),
+                        List.of(),
+                        List.of(),
+                        "mistral"));
     }
 
     private boolean excedioLimite(HttpSession session) {
