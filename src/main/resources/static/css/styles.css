@@ -569,9 +569,9 @@ a {
 }
 
 .site-footer {
-    border-top: 2px solid #B6DF91;
-    background-color: #F0FBE4;
-    color: var(--color-text);
+    border-top: 2px solid #9BD86D;
+    background-color: #DFFFCE;
+    color: #16300E;
     margin-top: auto;
 }
 
