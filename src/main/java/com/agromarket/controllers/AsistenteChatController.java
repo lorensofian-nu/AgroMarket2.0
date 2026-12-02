@@ -56,7 +56,7 @@ public class AsistenteChatController {
                         "Escribe una consulta válida (máximo 500 caracteres).",
                         List.of(),
                         List.of("Recomiéndame productos", "Precios estimados hoy"),
-                        "mistral"));
+                        "gemini"));
     }
 
     @ExceptionHandler(IllegalStateException.class)
@@ -66,7 +66,7 @@ public class AsistenteChatController {
                         ex.getMessage(),
                         List.of(),
                         List.of(),
-                        "mistral"));
+                        "gemini"));
     }
 
     private boolean excedioLimite(HttpSession session) {

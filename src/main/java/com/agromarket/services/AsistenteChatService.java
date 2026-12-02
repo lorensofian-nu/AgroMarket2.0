@@ -49,29 +49,29 @@ public class AsistenteChatService {
     private final ProductoRepository productoRepository;
     private final CategoriaRepository categoriaRepository;
     private final PrediccionPrecioService prediccionPrecioService;
-    private final MistralClient mistralClient;
+    private final GeminiClient geminiClient;
     private final boolean fallbackEnabled;
 
     public AsistenteChatService(
             ProductoRepository productoRepository,
             CategoriaRepository categoriaRepository,
             PrediccionPrecioService prediccionPrecioService,
-            MistralClient mistralClient,
-            @Value("${agromarket.ai.mistral.fallback-enabled:false}") boolean fallbackEnabled) {
+            GeminiClient geminiClient,
+            @Value("${agromarket.ai.gemini.fallback-enabled:false}") boolean fallbackEnabled) {
         this.productoRepository = productoRepository;
         this.categoriaRepository = categoriaRepository;
         this.prediccionPrecioService = prediccionPrecioService;
-        this.mistralClient = mistralClient;
+        this.geminiClient = geminiClient;
         this.fallbackEnabled = fallbackEnabled;
     }
 
-    public boolean isMistralConfigured() {
-        return mistralClient.isConfigured();
+    public boolean isGeminiConfigured() {
+        return geminiClient.isConfigured();
     }
 
     /**
      * Procesa la consulta del usuario extrayendo criterios reales del catálogo y predicciones
-     * como contexto RAG para Mistral AI. Solo usa respaldo local si fallbackEnabled es true.
+     * como contexto RAG para Google Gemini. Solo usa respaldo local si fallbackEnabled es true.
      */
     @Transactional(readOnly = true)
     public ChatRespuestaDTO responder(String mensajeOriginal) {
@@ -79,8 +79,8 @@ public class AsistenteChatService {
             throw new IllegalArgumentException("Escribe una consulta para poder ayudarte.");
         }
 
-        if (!mistralClient.isConfigured() && !fallbackEnabled) {
-            throw new IllegalStateException("Mistral AI no está configurado. Define MISTRAL_API_KEY en el entorno.");
+        if (!geminiClient.isConfigured() && !fallbackEnabled) {
+            throw new IllegalStateException("Gemini API no está configurada. Define GEMINI_API_KEY en el entorno.");
         }
 
         String normalizado = normalizar(mensajeOriginal);
@@ -94,24 +94,24 @@ public class AsistenteChatService {
             contextoRag = recomendarProductos(normalizado);
         }
 
-        if (!mistralClient.isConfigured()) {
+        if (!geminiClient.isConfigured()) {
             return contextoRag;
         }
 
         try {
             String systemPrompt = construirSystemPrompt(contextoRag);
-            String textoMistral = mistralClient.generarRespuesta(systemPrompt, mensajeOriginal.trim());
+            String textoGemini = geminiClient.generarRespuesta(systemPrompt, mensajeOriginal.trim());
             return new ChatRespuestaDTO(
-                    textoMistral,
+                    textoGemini,
                     contextoRag.productos(),
                     contextoRag.sugerencias(),
-                    "mistral");
+                    "gemini");
         } catch (RuntimeException ex) {
             if (!fallbackEnabled) {
-                log.error("Error al consultar Mistral AI (respaldo local desactivado): {}", ex.getMessage());
-                throw new IllegalStateException("No fue posible obtener respuesta de Mistral AI en este momento.", ex);
+                log.error("Error al consultar Gemini API (respaldo local desactivado): {}", ex.getMessage());
+                throw new IllegalStateException("No fue posible obtener respuesta de Gemini AI en este momento.", ex);
             }
-            log.warn("Fallo al consultar Mistral AI, usando respaldo local: {}", ex.getMessage());
+            log.warn("Fallo al consultar Gemini API, usando respaldo local: {}", ex.getMessage());
             return contextoRag;
         }
     }
