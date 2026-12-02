@@ -6,7 +6,7 @@ import com.agromarket.dto.RegistroForm;
 import com.agromarket.entities.Categoria;
 import com.agromarket.repositories.CategoriaRepository;
 import com.agromarket.services.AsistenteChatService;
-import com.agromarket.services.MistralClient;
+import com.agromarket.services.GeminiClient;
 import com.agromarket.services.ProductoService;
 import com.agromarket.services.UsuarioService;
 import java.math.BigDecimal;
@@ -54,12 +54,12 @@ class AsistenteChatTest {
     private CategoriaRepository categoriaRepository;
 
     @MockitoBean
-    private MistralClient mistralClient;
+    private GeminiClient geminiClient;
 
     @Test
-    void recomiendaProductosUsandoSoloMistralConContextoRag() {
-        when(mistralClient.isConfigured()).thenReturn(true);
-        when(mistralClient.generarRespuesta(anyString(), anyString()))
+    void recomiendaProductosUsandoSoloGeminiConContextoRag() {
+        when(geminiClient.isConfigured()).thenReturn(true);
+        when(geminiClient.generarRespuesta(anyString(), anyString()))
                 .thenReturn("Te recomiendo el Mango dulce en Espinal, Tolima.");
 
         registrarProductor("bot_prod@agromarket.test");
@@ -77,25 +77,25 @@ class AsistenteChatTest {
         productoService.aprobar(productoService.crear("bot_prod@agromarket.test", barato, List.of()).getId());
 
         ChatRespuestaDTO respuesta = asistenteChatService.responder("Recomiéndame productos en Tolima por menos de 3000");
-        assertEquals("mistral", respuesta.proveedor());
+        assertEquals("gemini", respuesta.proveedor());
         assertFalse(respuesta.productos().isEmpty());
         assertTrue(respuesta.productos().stream().anyMatch(p -> p.nombre().equals("Mango dulce")));
     }
 
     @Test
-    void sinRespaldoLocalFallaCuandoMistralNoResponde() {
-        when(mistralClient.isConfigured()).thenReturn(true);
-        when(mistralClient.generarRespuesta(anyString(), anyString()))
-                .thenThrow(new IllegalStateException("402 Payment Required"));
+    void sinRespaldoLocalFallaCuandoGeminiNoResponde() {
+        when(geminiClient.isConfigured()).thenReturn(true);
+        when(geminiClient.generarRespuesta(anyString(), anyString()))
+                .thenThrow(new IllegalStateException("Gemini error"));
 
         assertThrows(IllegalStateException.class,
                 () -> asistenteChatService.responder("Recomiéndame frutas"));
     }
 
     @Test
-    void endpointRestRespondeConMistralYValidaErrores() throws Exception {
-        when(mistralClient.isConfigured()).thenReturn(true);
-        when(mistralClient.generarRespuesta(anyString(), anyString()))
+    void endpointRestRespondeConGeminiYValidaErrores() throws Exception {
+        when(geminiClient.isConfigured()).thenReturn(true);
+        when(geminiClient.generarRespuesta(anyString(), anyString()))
                 .thenReturn("Para vender, regístrate como Productor y publica tu cosecha.");
 
         mockMvc.perform(post("/api/asistente/chat")
@@ -103,7 +103,7 @@ class AsistenteChatTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"mensaje\":\"¿Cómo puedo publicar un producto?\"}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.proveedor").value("mistral"))
+                .andExpect(jsonPath("$.proveedor").value("gemini"))
                 .andExpect(content().string(containsString("Productor")));
 
         mockMvc.perform(post("/api/asistente/chat")
@@ -112,8 +112,8 @@ class AsistenteChatTest {
                         .content("{\"mensaje\":\"\"}"))
                 .andExpect(status().isBadRequest());
 
-        when(mistralClient.generarRespuesta(anyString(), anyString()))
-                .thenThrow(new IllegalStateException("Mistral error"));
+        when(geminiClient.generarRespuesta(anyString(), anyString()))
+                .thenThrow(new IllegalStateException("Gemini error"));
 
         mockMvc.perform(post("/api/asistente/chat")
                         .with(csrf())
