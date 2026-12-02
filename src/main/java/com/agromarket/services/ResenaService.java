@@ -2,11 +2,13 @@ package com.agromarket.services;
 
 import com.agromarket.dto.ResenaForm;
 import com.agromarket.entities.EstadoProducto;
+import com.agromarket.entities.EstadoSolicitud;
 import com.agromarket.entities.Producto;
 import com.agromarket.entities.Resena;
 import com.agromarket.entities.Usuario;
 import com.agromarket.repositories.ProductoRepository;
 import com.agromarket.repositories.ResenaRepository;
+import com.agromarket.repositories.SolicitudRepository;
 import com.agromarket.repositories.UsuarioRepository;
 import java.util.List;
 import org.springframework.stereotype.Service;
@@ -21,14 +23,17 @@ public class ResenaService {
     private final ResenaRepository resenaRepository;
     private final ProductoRepository productoRepository;
     private final UsuarioRepository usuarioRepository;
+    private final SolicitudRepository solicitudRepository;
 
     public ResenaService(
             ResenaRepository resenaRepository,
             ProductoRepository productoRepository,
-            UsuarioRepository usuarioRepository) {
+            UsuarioRepository usuarioRepository,
+            SolicitudRepository solicitudRepository) {
         this.resenaRepository = resenaRepository;
         this.productoRepository = productoRepository;
         this.usuarioRepository = usuarioRepository;
+        this.solicitudRepository = solicitudRepository;
     }
 
     @Transactional(readOnly = true)
@@ -45,6 +50,11 @@ public class ResenaService {
 
         if (producto.getProductor().getId().equals(autor.getId())) {
             throw new IllegalArgumentException("No puedes reseñar tu propio producto.");
+        }
+        if (!solicitudRepository.existsByProductoIdAndCompradorIdAndEstado(
+                producto.getId(), autor.getId(), EstadoSolicitud.ACEPTADA)) {
+            throw new IllegalArgumentException(
+                    "Solo puedes reseñar productos cuya solicitud haya sido aceptada por el productor.");
         }
         if (resenaRepository.existsByProductoIdAndAutorId(producto.getId(), autor.getId())) {
             throw new IllegalArgumentException("Ya publicaste una reseña para este producto.");

@@ -44,6 +44,10 @@ public class SolicitudService {
         if (form.getCantidadSolicitada() == null || form.getCantidadSolicitada() < 1) {
             throw new IllegalArgumentException("La cantidad solicitada debe ser al menos 1.");
         }
+        if (form.getCantidadSolicitada() > producto.getCantidadDisponible()) {
+            throw new IllegalArgumentException(
+                    "La cantidad solicitada supera el stock disponible (" + producto.getCantidadDisponible() + ").");
+        }
 
         Solicitud solicitud = new Solicitud();
         solicitud.setComprador(comprador);
@@ -80,6 +84,25 @@ public class SolicitudService {
         Usuario productor = buscarUsuario(correoProductor);
         Solicitud solicitud = solicitudRepository.findByIdAndProductorId(solicitudId, productor.getId())
                 .orElseThrow(() -> new IllegalArgumentException("Solicitud no encontrada o sin permisos."));
+
+        if (solicitud.getEstado() != EstadoSolicitud.PENDIENTE) {
+            throw new IllegalArgumentException("Solo se pueden responder solicitudes en estado PENDIENTE.");
+        }
+
+        if (nuevoEstado == EstadoSolicitud.ACEPTADA) {
+            Producto producto = solicitud.getProducto();
+            int disponible = producto.getCantidadDisponible();
+            int solicitada = solicitud.getCantidadSolicitada();
+            if (disponible < solicitada) {
+                throw new IllegalArgumentException("No hay stock suficiente para aceptar esta solicitud.");
+            }
+            int restante = disponible - solicitada;
+            producto.setCantidadDisponible(restante);
+            if (restante == 0) {
+                producto.setEstado(EstadoProducto.AGOTADO);
+            }
+            productoRepository.save(producto);
+        }
 
         solicitud.setEstado(nuevoEstado);
         solicitud.setRespuestaProductor(limpiarTexto(respuestaProductor));

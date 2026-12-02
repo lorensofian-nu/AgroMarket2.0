@@ -3,9 +3,12 @@ package com.agromarket.controllers;
 import com.agromarket.dto.ProductoForm;
 import com.agromarket.dto.RegistroForm;
 import com.agromarket.entities.Categoria;
+import com.agromarket.entities.EstadoSolicitud;
 import com.agromarket.entities.Producto;
+import com.agromarket.entities.Solicitud;
 import com.agromarket.repositories.CategoriaRepository;
 import com.agromarket.services.ProductoService;
+import com.agromarket.services.SolicitudService;
 import com.agromarket.services.UsuarioService;
 import java.math.BigDecimal;
 import java.util.List;
@@ -42,6 +45,9 @@ class SolicitudYResenaControllerTest {
 
     @Autowired
     private CategoriaRepository categoriaRepository;
+
+    @Autowired
+    private SolicitudService solicitudService;
 
     @Test
     @WithMockUser(username = "solo_prod@agromarket.test", roles = "PRODUCTOR")
@@ -85,6 +91,9 @@ class SolicitudYResenaControllerTest {
                         .with(user("prod_web@agromarket.test").roles("PRODUCTOR")))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Necesito entrega semanal")));
+
+        Solicitud sol = solicitudService.listarPorProductor("prod_web@agromarket.test").get(0);
+        solicitudService.responder(sol.getId(), "prod_web@agromarket.test", EstadoSolicitud.ACEPTADA, "Aceptada");
 
         mockMvc.perform(post("/comprador/resenas")
                         .with(csrf())
