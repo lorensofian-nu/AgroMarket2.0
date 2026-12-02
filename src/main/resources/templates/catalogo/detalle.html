@@ -1,11 +1,6 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title th:text="${producto.nombre} + ' — Agromarket'">Detalle — Agromarket</title>
-    <link rel="stylesheet" th:href="@{/css/styles.css}">
-</head>
+<head th:replace="~{fragments/layout :: head(${producto.nombre} + ' — Agromarket')}"></head>
 <body>
     <header th:replace="~{fragments/layout :: header}"></header>
 
@@ -56,6 +51,11 @@
                     <p th:if="${producto.productor.departamento != null or producto.productor.municipio != null}"
                        class="muted"
                        th:text="${(producto.productor.municipio != null ? producto.productor.municipio : '') + (producto.productor.departamento != null ? ', ' + producto.productor.departamento : '')}"></p>
+                    <div style="margin-top: 0.4rem;">
+                        <a th:href="@{/productores/{id}(id=${producto.productor.id})}" class="btn btn-secondary btn-sm">
+                            Ver perfil y productos del productor
+                        </a>
+                    </div>
                 </div>
             </div>
         </section>
