@@ -26,6 +26,8 @@
                    th:classappend="${currentPath == '/'} ? ' nav-active'">Inicio</a>
                 <a th:href="@{/catalogo}"
                    th:classappend="${currentPath != null and (currentPath.startsWith('/catalogo') or currentPath.startsWith('/productores'))} ? ' nav-active'">Catálogo</a>
+                <a th:href="@{/predicciones}"
+                   th:classappend="${currentPath != null and currentPath.startsWith('/predicciones')} ? ' nav-active'">Predicción de precios</a>
                 <a sec:authorize="hasRole('COMPRADOR')"
                    th:href="@{/comprador/solicitudes}"
                    th:classappend="${currentPath != null and currentPath.startsWith('/comprador/solicitudes')} ? ' nav-active'">Mis solicitudes</a>
@@ -66,6 +68,7 @@
                 <ul>
                     <li><a th:href="@{/}">Inicio</a></li>
                     <li><a th:href="@{/catalogo}">Catálogo agrícola</a></li>
+                    <li><a th:href="@{/predicciones}">Predicción de precios</a></li>
                     <li sec:authorize="isAnonymous()"><a th:href="@{/registro}">Crear cuenta</a></li>
                     <li sec:authorize="isAnonymous()"><a th:href="@{/login}">Iniciar sesión</a></li>
                 </ul>
