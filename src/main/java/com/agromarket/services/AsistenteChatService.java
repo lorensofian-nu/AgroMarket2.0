@@ -16,7 +16,8 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import org.springframework.beans.factory.annotation.Value;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -25,10 +26,12 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Asistente conversacional AgroBot para recomendar productos según criterios,
  * consultar precios estimados del día y resolver dudas de la plataforma.
- * Preparado para integrar Mistral API conservando respaldo local en Java.
+ * Usa Mistral AI con contexto RAG real de AgroMarket y respaldo local automático.
  */
 @Service
 public class AsistenteChatService {
+
+    private static final Logger log = LoggerFactory.getLogger(AsistenteChatService.class);
 
     private static final Pattern PATRON_PRECIO_MAX = Pattern.compile(
             "(?:menos de|menor a|maximo|hasta|bajo|por debajo de)\\s*\\$?\\s*([0-9][0-9.,]*)",
@@ -45,25 +48,26 @@ public class AsistenteChatService {
     private final ProductoRepository productoRepository;
     private final CategoriaRepository categoriaRepository;
     private final PrediccionPrecioService prediccionPrecioService;
-    private final String mistralApiKey;
+    private final MistralClient mistralClient;
 
     public AsistenteChatService(
             ProductoRepository productoRepository,
             CategoriaRepository categoriaRepository,
             PrediccionPrecioService prediccionPrecioService,
-            @Value("${agromarket.ai.mistral.api-key:}") String mistralApiKey) {
+            MistralClient mistralClient) {
         this.productoRepository = productoRepository;
         this.categoriaRepository = categoriaRepository;
         this.prediccionPrecioService = prediccionPrecioService;
-        this.mistralApiKey = mistralApiKey != null ? mistralApiKey.trim() : "";
+        this.mistralClient = mistralClient;
     }
 
     public boolean isMistralConfigured() {
-        return !mistralApiKey.isEmpty();
+        return mistralClient.isConfigured();
     }
 
     /**
      * Procesa la consulta del usuario extrayendo criterios reales del catálogo y predicciones.
+     * Si Mistral AI está configurado, redacta la respuesta usando ese contexto (RAG) con fallback local.
      */
     @Transactional(readOnly = true)
     public ChatRespuestaDTO responder(String mensajeOriginal) {
@@ -72,16 +76,53 @@ public class AsistenteChatService {
         }
 
         String normalizado = normalizar(mensajeOriginal);
+        ChatRespuestaDTO respuestaLocal;
 
         if (esConsultaPlataforma(normalizado)) {
-            return responderConsultaPlataforma(normalizado);
+            respuestaLocal = responderConsultaPlataforma(normalizado);
+        } else if (esConsultaPrediccionPrecios(normalizado)) {
+            respuestaLocal = responderPreciosHoy();
+        } else {
+            respuestaLocal = recomendarProductos(normalizado);
         }
 
-        if (esConsultaPrediccionPrecios(normalizado)) {
-            return responderPreciosHoy();
+        if (!mistralClient.isConfigured()) {
+            return respuestaLocal;
         }
 
-        return recomendarProductos(normalizado);
+        try {
+            String systemPrompt = construirSystemPrompt(respuestaLocal);
+            String textoMistral = mistralClient.generarRespuesta(systemPrompt, mensajeOriginal.trim());
+            return new ChatRespuestaDTO(
+                    textoMistral,
+                    respuestaLocal.productos(),
+                    respuestaLocal.sugerencias(),
+                    "mistral");
+        } catch (RuntimeException ex) {
+            log.warn("Fallo al consultar Mistral AI, usando respaldo local: {}", ex.getMessage());
+            return respuestaLocal;
+        }
+    }
+
+    private String construirSystemPrompt(ChatRespuestaDTO contextoLocal) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("Eres AgroBot, el asistente comercial de AgroMarket Colombia. ");
+        sb.append("Responde en español, de forma amable, clara y concisa (máximo 4 líneas). ");
+        sb.append("REGLA ESTRICTA: Recomienda ÚNICAMENTE productos y precios que aparezcan en el contexto siguiente. ");
+        sb.append("Nunca inventes productos, precios, ubicaciones ni datos que no estén en el contexto.\n\n");
+        sb.append("Respuesta base del sistema:\n").append(contextoLocal.respuesta()).append("\n");
+
+        if (!contextoLocal.productos().isEmpty()) {
+            sb.append("\nProductos reales disponibles que coinciden:\n");
+            for (ProductoRecomendadoDTO p : contextoLocal.productos()) {
+                sb.append("- ").append(p.nombre())
+                        .append(" | Categoría: ").append(p.categoria())
+                        .append(" | Precio: $").append(p.precio()).append(" COP / ").append(p.unidadVenta())
+                        .append(" | Ubicación: ").append(p.ubicacion())
+                        .append(" | Disponible: ").append(p.cantidadDisponible()).append("\n");
+            }
+        }
+        return sb.toString();
     }
 
     private ChatRespuestaDTO responderConsultaPlataforma(String normalizado) {
