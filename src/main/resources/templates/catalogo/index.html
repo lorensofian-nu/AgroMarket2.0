@@ -1,11 +1,6 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Catálogo — Agromarket</title>
-    <link rel="stylesheet" th:href="@{/css/styles.css}">
-</head>
+<head th:replace="~{fragments/layout :: head('Catálogo — Agromarket')}"></head>
 <body>
     <header th:replace="~{fragments/layout :: header}"></header>
 
@@ -45,11 +40,29 @@
                     <input id="municipio" name="municipio" type="text" th:value="${municipio}" placeholder="Ej. Tunja">
                 </div>
 
+                <div class="form-group">
+                    <label for="orden">Ordenar por</label>
+                    <select id="orden" name="orden">
+                        <option value="recientes" th:selected="${orden == null or orden == 'recientes'}">Más recientes</option>
+                        <option value="precio_asc" th:selected="${orden == 'precio_asc'}">Menor precio</option>
+                        <option value="precio_desc" th:selected="${orden == 'precio_desc'}">Mayor precio</option>
+                    </select>
+                </div>
+
                 <div class="filter-actions">
                     <button type="submit" class="btn btn-primary">Filtrar</button>
                     <a th:href="@{/catalogo}" class="btn btn-secondary">Limpiar</a>
                 </div>
             </form>
+
+            <div class="category-chips" aria-label="Filtro rápido por categoría">
+                <a class="chip" th:classappend="${categoriaId == null} ? ' active'"
+                   th:href="@{/catalogo(nombre=${nombre}, departamento=${departamento}, municipio=${municipio}, orden=${orden})}">Todas</a>
+                <a class="chip" th:each="cat : ${categorias}"
+                   th:classappend="${categoriaId != null and categoriaId == cat.id} ? ' active'"
+                   th:href="@{/catalogo(categoriaId=${cat.id}, nombre=${nombre}, departamento=${departamento}, municipio=${municipio}, orden=${orden})}"
+                   th:text="${cat.nombre}">Categoría</a>
+            </div>
         </section>
 
         <section th:if="${productosPage.empty}" class="card empty-state">
@@ -59,13 +72,15 @@
 
         <section th:if="${!productosPage.empty}">
             <div class="catalog-grid">
-                <article class="card product-card" th:each="prod : ${productosPage.content}">
+                <article class="card product-card" th:each="prod, iter : ${productosPage.content}">
                     <div class="product-thumb">
                         <img th:if="${!#lists.isEmpty(prod.imagenes)}"
                              th:src="${prod.imagenes[0].url}"
                              th:alt="${prod.nombre}">
-                        <div th:if="${#lists.isEmpty(prod.imagenes)}" class="thumb-placeholder">
-                            Sin fotografía
+                        <div th:if="${#lists.isEmpty(prod.imagenes)}"
+                             class="thumb-placeholder thumb-initial"
+                             th:classappend="' thumb-tone-' + (${iter.index} % 4)">
+                            <span th:text="${#strings.substring(prod.nombre, 0, 1).toUpperCase()}">P</span>
                         </div>
                     </div>
 
@@ -83,13 +98,13 @@
             <nav th:if="${productosPage.totalPages > 1}" class="pagination" aria-label="Paginación del catálogo">
                 <a th:if="${productosPage.hasPrevious()}"
                    class="btn btn-secondary btn-sm"
-                   th:href="@{/catalogo(page=${productosPage.number - 1}, nombre=${nombre}, categoriaId=${categoriaId}, departamento=${departamento}, municipio=${municipio})}">
+                   th:href="@{/catalogo(page=${productosPage.number - 1}, nombre=${nombre}, categoriaId=${categoriaId}, departamento=${departamento}, municipio=${municipio}, orden=${orden})}">
                     Anterior
                 </a>
                 <span class="muted" th:text="'Página ' + ${productosPage.number + 1} + ' de ' + ${productosPage.totalPages}">Página 1 de 1</span>
                 <a th:if="${productosPage.hasNext()}"
                    class="btn btn-secondary btn-sm"
-                   th:href="@{/catalogo(page=${productosPage.number + 1}, nombre=${nombre}, categoriaId=${categoriaId}, departamento=${departamento}, municipio=${municipio})}">
+                   th:href="@{/catalogo(page=${productosPage.number + 1}, nombre=${nombre}, categoriaId=${categoriaId}, departamento=${departamento}, municipio=${municipio}, orden=${orden})}">
                     Siguiente
                 </a>
             </nav>
