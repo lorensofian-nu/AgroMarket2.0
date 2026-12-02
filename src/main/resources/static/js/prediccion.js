@@ -1,4 +1,22 @@
 (function () {
+    const selectProd = document.getElementById('predProducto');
+    const inputRegion = document.getElementById('predRegion');
+    const inputUnidad = document.getElementById('predUnidad');
+    if (selectProd && inputRegion && inputUnidad) {
+        selectProd.addEventListener('change', function () {
+            const opt = selectProd.options[selectProd.selectedIndex];
+            if (!opt || !opt.value) {
+                return;
+            }
+            if (opt.dataset.region) {
+                inputRegion.value = opt.dataset.region;
+            }
+            if (opt.dataset.unidad) {
+                inputUnidad.value = opt.dataset.unidad;
+            }
+        });
+    }
+
     const canvas = document.getElementById('prediccionChart');
     const data = window.PREDICCION_DATA;
     if (!canvas || !data || !Array.isArray(data.historial) || data.historial.length === 0) {

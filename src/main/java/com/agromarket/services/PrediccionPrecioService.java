@@ -3,6 +3,8 @@ package com.agromarket.services;
 import com.agromarket.dto.EstadisticasHistorialDTO;
 import com.agromarket.dto.PrediccionResultadoDTO;
 import com.agromarket.dto.PrediccionSolicitudForm;
+import com.agromarket.dto.ResumenPrediccionDiaDTO;
+import com.agromarket.entities.EstadoProducto;
 import com.agromarket.entities.HistorialPrecio;
 import com.agromarket.entities.PrediccionPrecio;
 import com.agromarket.entities.Producto;
@@ -12,7 +14,10 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -99,6 +104,58 @@ public class PrediccionPrecioService {
     @Transactional(readOnly = true)
     public List<PrediccionPrecio> listarRecientes() {
         return prediccionPrecioRepository.listarRecientes();
+    }
+
+    /**
+     * Calcula tarjetas resumen con la estimación orientativa para el día actual
+     * priorizando productos básicos de la canasta agrícola (papa, tomate, cebolla, café).
+     */
+    @Transactional(readOnly = true)
+    public List<ResumenPrediccionDiaDTO> listarResumenDelDia() {
+        List<Producto> disponibles = productoRepository.findByEstadoOrderByFechaCreacionDesc(EstadoProducto.DISPONIBLE);
+        if (disponibles.isEmpty()) {
+            return List.of();
+        }
+
+        List<Producto> priorizados = disponibles.stream()
+                .sorted(Comparator.comparingInt(this::prioridadProductoCanasta))
+                .limit(4)
+                .toList();
+
+        LocalDate hoy = LocalDate.now();
+        List<ResumenPrediccionDiaDTO> tarjetas = new ArrayList<>();
+        for (Producto prod : priorizados) {
+            List<HistorialPrecio> serie = historialPrecioService.obtenerSerieComparable(
+                    prod.getId(), prod.getDepartamento(), prod.getUnidadVenta());
+            EstadisticasHistorialDTO stats = historialPrecioService.calcularEstadisticas(serie);
+            boolean suficientes = serie.size() >= minimoDatosValidos;
+            BigDecimal estimadoHoy = suficientes
+                    ? calcularRegresionLineal(serie, serie.get(0).getFechaPrecio(), hoy)
+                    : null;
+
+            tarjetas.add(new ResumenPrediccionDiaDTO(
+                    prod.getId(),
+                    prod.getNombre(),
+                    prod.getDepartamento(),
+                    prod.getUnidadVenta(),
+                    hoy,
+                    stats.precioReciente(),
+                    estimadoHoy,
+                    stats.variacionPorcentual(),
+                    stats.tendencia(),
+                    serie.size(),
+                    suficientes));
+        }
+        return tarjetas;
+    }
+
+    private int prioridadProductoCanasta(Producto producto) {
+        String nombre = producto.getNombre().toLowerCase(Locale.ROOT);
+        if (nombre.contains("papa")) return 0;
+        if (nombre.contains("tomate")) return 1;
+        if (nombre.contains("cebolla")) return 2;
+        if (nombre.contains("café") || nombre.contains("cafe")) return 3;
+        return 4;
     }
 
     private BigDecimal calcularRegresionLineal(

@@ -183,6 +183,8 @@ public class PrediccionPrecioController {
         model.addAttribute("regiones", historialPrecioService.listarRegionesDisponibles());
         model.addAttribute("unidades", historialPrecioService.listarUnidadesDisponibles());
         model.addAttribute("prediccionesRecientes", prediccionPrecioService.listarRecientes());
+        model.addAttribute("resumenDelDia", prediccionPrecioService.listarResumenDelDia());
+        model.addAttribute("fechaHoy", LocalDate.now());
     }
 
     public record ProductoResumen(Long id, String nombre, String departamento, String unidadVenta) {

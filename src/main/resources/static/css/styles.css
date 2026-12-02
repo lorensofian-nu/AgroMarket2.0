@@ -819,6 +819,71 @@ a {
     color: #6b4510;
 }
 
+.prediccion-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(255px, 1fr));
+    gap: 1.25rem;
+}
+
+.prediccion-dia-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    border-top: 4px solid var(--color-primary);
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.prediccion-dia-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(91, 158, 41, 0.15);
+}
+
+.prediccion-dia-card h3 {
+    font-size: 1.12rem;
+    color: var(--color-primary-dark);
+}
+
+.prediccion-dia-card .btn {
+    margin-top: auto;
+}
+
+.prediccion-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.prediccion-precio-hoy {
+    font-size: 1.45rem;
+    font-weight: 700;
+    color: #16300E;
+    margin: 0.15rem 0 0.3rem;
+}
+
+.trend-badge {
+    font-size: 0.74rem;
+    font-weight: 600;
+    padding: 0.22rem 0.55rem;
+    border-radius: 999px;
+}
+
+.trend-up {
+    background-color: var(--color-mint);
+    color: var(--color-primary-dark);
+}
+
+.trend-down {
+    background-color: #fde8e4;
+    color: var(--color-tomato);
+}
+
+.trend-flat {
+    background-color: var(--color-shield-blue);
+    color: #164e63;
+}
+
 .product-body {
     padding: 1.15rem;
     display: flex;

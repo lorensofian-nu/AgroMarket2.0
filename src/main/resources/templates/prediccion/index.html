@@ -6,14 +6,72 @@
 
     <main class="container page-content">
         <section class="card" style="margin-bottom: 1.5rem;">
-            <h1>Predicción de precios</h1>
-            <p class="muted">
-                Consulta el comportamiento histórico de precios agrícolas y genera estimaciones orientativas mediante regresión lineal.
-            </p>
+            <div class="section-header" style="margin-bottom: 0.75rem;">
+                <div>
+                    <h1>Predicción de precios</h1>
+                    <p class="muted" style="margin-bottom: 0;">
+                        Estimación orientativa para hoy (<strong th:text="${fechaHoy}">2026-12-02</strong>) y proyección a 7, 15 o 30 días mediante regresión lineal.
+                    </p>
+                </div>
+            </div>
 
-            <div class="alert alert-info" style="margin-bottom: 1.25rem;">
+            <div class="alert alert-info" style="margin-bottom: 0;">
                 Las estimaciones son orientativas y se calculan únicamente con registros históricos comparables (producto, región y unidad de medida). No garantizan precios futuros ni reemplazan fuentes oficiales del mercado.
             </div>
+        </section>
+
+        <section th:if="${!#lists.isEmpty(resumenDelDia)}" style="margin-bottom: 1.5rem;" aria-label="Precios estimados para hoy">
+            <div class="section-header">
+                <div>
+                    <h2>Precios estimados hoy</h2>
+                    <p class="muted" style="margin-bottom: 0;">Referencia del día calculada sobre el historial disponible de cada producto.</p>
+                </div>
+            </div>
+
+            <div class="prediccion-cards-grid">
+                <article class="card prediccion-dia-card" th:each="item : ${resumenDelDia}">
+                    <div class="prediccion-card-top">
+                        <span class="badge" th:text="${item.region()}">Región</span>
+                        <span class="trend-badge"
+                              th:if="${item.datosSuficientes()}"
+                              th:classappend="${item.tendencia() == 'ALZA'} ? ' trend-up' : (${item.tendencia() == 'BAJA'} ? ' trend-down' : ' trend-flat')"
+                              th:text="${item.tendencia() + ' (' + item.variacionPorcentual() + '%)'}">
+                            ALZA (+5%)
+                        </span>
+                    </div>
+
+                    <h3 th:text="${item.nombreProducto()}">Papa pastusa</h3>
+
+                    <div th:if="${item.datosSuficientes()}">
+                        <span class="muted" style="font-size: 0.82rem; display: block;">Estimado hoy</span>
+                        <p class="price prediccion-precio-hoy"
+                           th:text="${'$' + #numbers.formatDecimal(item.precioEstimadoHoy(), 0, 'POINT', 0, 'COMMA') + ' COP / ' + item.unidadMedida()}">
+                            $1.800 COP / kg
+                        </p>
+                        <p class="muted" style="font-size: 0.86rem; margin-bottom: 0.75rem;"
+                           th:text="'Último registro: $' + ${#numbers.formatDecimal(item.precioReciente(), 0, 'POINT', 0, 'COMMA')} + ' · ' + ${item.cantidadDatos()} + ' datos'">
+                            Último registro: $1.780
+                        </p>
+                    </div>
+
+                    <div th:if="${!item.datosSuficientes()}">
+                        <p class="muted" style="font-size: 0.9rem; margin: 0.5rem 0 0.85rem;"
+                           th:text="'Datos insuficientes (' + ${item.cantidadDatos()} + ' registros). Registra más precios para estimar.'">
+                            Datos insuficientes.
+                        </p>
+                    </div>
+
+                    <a class="btn btn-secondary btn-sm btn-block"
+                       th:href="@{/predicciones/comparar(productoId=${item.productoId()}, region=${item.region()}, unidadMedida=${item.unidadMedida()})}">
+                        Ver serie y estadísticas
+                    </a>
+                </article>
+            </div>
+        </section>
+
+        <section class="card" style="margin-bottom: 1.5rem;">
+            <h2>Calcular predicción a futuro</h2>
+            <p class="muted">Elige un producto (su región y unidad se completan automáticamente) y selecciona el horizonte.</p>
 
             <div th:if="${errorPrediccion}" class="alert alert-error" th:text="${errorPrediccion}"></div>
 
@@ -24,6 +82,7 @@
                         <option value="">Selecciona un producto</option>
                         <option th:each="p : ${productos}"
                                 th:value="${p.id}"
+                                th:attr="data-region=${p.departamento},data-unidad=${p.unidadVenta}"
                                 th:text="${p.nombre + ' (' + p.departamento + ')'}">Producto</option>
                     </select>
                 </div>
@@ -221,5 +280,6 @@
     </main>
 
     <footer th:replace="~{fragments/layout :: footer}"></footer>
+    <script th:src="@{/js/prediccion.js}"></script>
 </body>
 </html>

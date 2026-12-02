@@ -116,6 +116,9 @@ class PrediccionPrecioServiceTest {
 
         PrediccionResultadoDTO consultado = prediccionPrecioService.obtenerResultado(resultado.prediccion().getId());
         assertEquals(resultado.prediccion().getId(), consultado.prediccion().getId());
+
+        var resumen = prediccionPrecioService.listarResumenDelDia();
+        assertTrue(resumen.stream().anyMatch(r -> r.productoId().equals(producto.getId()) && r.datosSuficientes()));
     }
 
     private HistorialPrecioForm crearHistorialForm(
