@@ -9,6 +9,7 @@ import com.agromarket.entities.EstadoSolicitud;
 import com.agromarket.entities.Producto;
 import com.agromarket.entities.Resena;
 import com.agromarket.entities.Solicitud;
+import com.agromarket.entities.TipoMovimientoInventario;
 import com.agromarket.repositories.CategoriaRepository;
 import java.math.BigDecimal;
 import java.util.List;
@@ -38,6 +39,9 @@ class SolicitudYResenaTest {
     private ResenaService resenaService;
 
     @Autowired
+    private InventarioService inventarioService;
+
+    @Autowired
     private CategoriaRepository categoriaRepository;
 
     @Test
@@ -65,6 +69,39 @@ class SolicitudYResenaTest {
                 creada.getId(), "prod@agromarket.test", EstadoSolicitud.ACEPTADA, "Sí, despachamos los martes.");
         assertEquals(EstadoSolicitud.ACEPTADA, aceptada.getEstado());
         assertEquals("Sí, despachamos los martes.", aceptada.getRespuestaProductor());
+        assertEquals(25, productoService.buscarDetallePublico(producto.getId()).getCantidadDisponible());
+        assertEquals(1, inventarioService.listarMovimientos(
+                "prod@agromarket.test", producto.getId(), TipoMovimientoInventario.SALIDA).size());
+    }
+
+    @Test
+    void aceptaUnidadesDeVentaYDescuentaSuPesoSinPerderElSobrante() {
+        String correoProductor = "banano@agromarket.test";
+        String correoComprador = "cliente.peso@agromarket.test";
+        registrar(correoProductor, false, true);
+        registrar(correoComprador, true, false);
+        Producto producto = crearProductoDisponible(correoProductor, 10);
+        ProductoForm publicacion = productoService.cargarFormulario(producto);
+        publicacion.setUnidadVenta("libra");
+        publicacion.setPesoUnidadVentaGramos(500);
+        publicacion.setStockFisicoKg(new BigDecimal("10.250"));
+        productoService.actualizar(producto.getId(), correoProductor, publicacion, List.of());
+
+        SolicitudForm pedido = new SolicitudForm();
+        pedido.setProductoId(producto.getId());
+        pedido.setCantidadSolicitada(3);
+        Solicitud primera = solicitudService.crear(correoComprador, pedido);
+        assertEquals(10250L, productoService.buscarDetallePublico(producto.getId()).getStockFisicoGramos());
+        solicitudService.responder(primera.getId(), correoProductor, EstadoSolicitud.ACEPTADA, null);
+
+        Producto restante = productoService.buscarDetallePublico(producto.getId());
+        assertEquals(17, restante.getCantidadDisponible());
+        assertEquals(8750L, restante.getStockFisicoGramos());
+
+        pedido.setCantidadSolicitada(18);
+        Solicitud excesiva = solicitudService.crear(correoComprador, pedido);
+        assertThrows(IllegalArgumentException.class,
+                () -> solicitudService.responder(excesiva.getId(), correoProductor, EstadoSolicitud.ACEPTADA, null));
     }
 
     @Test

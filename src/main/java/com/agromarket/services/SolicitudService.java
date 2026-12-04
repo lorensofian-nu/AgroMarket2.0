@@ -4,12 +4,15 @@ import com.agromarket.dto.SolicitudForm;
 import com.agromarket.entities.EstadoProducto;
 import com.agromarket.entities.EstadoSolicitud;
 import com.agromarket.entities.Producto;
+import com.agromarket.entities.Producto.Existencias;
 import com.agromarket.entities.Solicitud;
+import com.agromarket.entities.TipoMovimientoInventario;
 import com.agromarket.entities.Usuario;
 import com.agromarket.repositories.ProductoRepository;
 import com.agromarket.repositories.SolicitudRepository;
 import com.agromarket.repositories.UsuarioRepository;
 import java.util.List;
+import java.util.Objects;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,14 +25,17 @@ public class SolicitudService {
     private final SolicitudRepository solicitudRepository;
     private final ProductoRepository productoRepository;
     private final UsuarioRepository usuarioRepository;
+    private final InventarioService inventarioService;
 
     public SolicitudService(
             SolicitudRepository solicitudRepository,
             ProductoRepository productoRepository,
-            UsuarioRepository usuarioRepository) {
+            UsuarioRepository usuarioRepository,
+            InventarioService inventarioService) {
         this.solicitudRepository = solicitudRepository;
         this.productoRepository = productoRepository;
         this.usuarioRepository = usuarioRepository;
+        this.inventarioService = inventarioService;
     }
 
     @Transactional
@@ -51,6 +57,7 @@ public class SolicitudService {
         solicitud.setProductor(producto.getProductor());
         solicitud.setCantidadSolicitada(form.getCantidadSolicitada());
         solicitud.setUnidad(producto.getUnidadVenta());
+        solicitud.setPesoUnidadVentaGramos(producto.getPesoUnidadVentaGramos());
         solicitud.setMensaje(limpiarTexto(form.getMensaje()));
         solicitud.setEstado(EstadoSolicitud.PENDIENTE);
         return solicitudRepository.save(solicitud);
@@ -80,6 +87,36 @@ public class SolicitudService {
         Usuario productor = buscarUsuario(correoProductor);
         Solicitud solicitud = solicitudRepository.findByIdAndProductorId(solicitudId, productor.getId())
                 .orElseThrow(() -> new IllegalArgumentException("Solicitud no encontrada o sin permisos."));
+
+        if (solicitud.getEstado() != EstadoSolicitud.PENDIENTE) {
+            throw new IllegalArgumentException("Solo se pueden responder solicitudes en estado PENDIENTE.");
+        }
+
+        if (nuevoEstado == EstadoSolicitud.ACEPTADA) {
+            Producto producto = productoRepository.buscarParaActualizar(solicitud.getProducto().getId())
+                    .orElseThrow(() -> new IllegalArgumentException("El producto de la solicitud ya no está disponible."));
+            if (!solicitud.getUnidad().equalsIgnoreCase(producto.getUnidadVenta())
+                    || !Objects.equals(solicitud.getPesoUnidadVentaGramos(), producto.getPesoUnidadVentaGramos())) {
+                throw new IllegalArgumentException("La unidad de venta cambió. Pide al comprador que envíe una nueva solicitud.");
+            }
+            Existencias anterior = producto.getExistencias();
+            int solicitada = solicitud.getCantidadSolicitada();
+            if (anterior.unidades() < solicitada) {
+                throw new IllegalArgumentException("No hay stock suficiente para aceptar esta solicitud.");
+            }
+            int restante = anterior.unidades() - solicitada;
+            producto.actualizarStockEnUnidades(restante);
+            if (restante == 0 && producto.getEstado() == EstadoProducto.DISPONIBLE) {
+                producto.setEstado(EstadoProducto.AGOTADO);
+            }
+            productoRepository.save(producto);
+            inventarioService.registrarMovimientoSistema(
+                    producto,
+                    TipoMovimientoInventario.SALIDA,
+                    anterior,
+                    "Solicitud aceptada #" + solicitud.getId(),
+                    "SOLICITUD-" + solicitud.getId());
+        }
 
         solicitud.setEstado(nuevoEstado);
         solicitud.setRespuestaProductor(limpiarTexto(respuestaProductor));

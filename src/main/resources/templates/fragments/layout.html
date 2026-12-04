@@ -1,5 +1,11 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:fragment="head(pageTitle)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${pageTitle}">Agromarket</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
 <body>
     <header th:fragment="header" class="site-header">
         <div class="container header-inner">
@@ -9,6 +15,7 @@
                 <a th:href="@{/catalogo}">Catálogo</a>
                 <a sec:authorize="hasRole('COMPRADOR')" th:href="@{/comprador/solicitudes}">Mis solicitudes</a>
                 <a sec:authorize="hasRole('PRODUCTOR')" th:href="@{/productor/productos}">Mis productos</a>
+                <a sec:authorize="hasRole('PRODUCTOR')" th:href="@{/productor/inventario}">Inventario</a>
                 <a sec:authorize="hasRole('PRODUCTOR')" th:href="@{/productor/solicitudes}">Solicitudes recibidas</a>
                 <a sec:authorize="hasRole('ADMINISTRADOR')" th:href="@{/admin/dashboard}">Administración</a>
                 <a sec:authorize="isAnonymous()" th:href="@{/login}">Iniciar sesión</a>

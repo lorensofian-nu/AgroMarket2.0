@@ -1,11 +1,6 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mis productos — Agromarket</title>
-    <link rel="stylesheet" th:href="@{/css/styles.css}">
-</head>
+<head th:replace="~{fragments/layout :: head('Mis productos — Agromarket')}"></head>
 <body>
     <header th:replace="~{fragments/layout :: header}"></header>
 
@@ -16,7 +11,10 @@
                     <h1>Mis publicaciones</h1>
                     <p class="muted">Administra tus productos agrícolas, inventario y estado de publicación.</p>
                 </div>
-                <a class="btn btn-primary" th:href="@{/productor/productos/nuevo}">+ Nuevo producto</a>
+                <div class="table-actions">
+                    <a class="btn btn-secondary" th:href="@{/productor/inventario}">Gestionar inventario</a>
+                    <a class="btn btn-primary" th:href="@{/productor/productos/nuevo}">+ Nuevo producto</a>
+                </div>
             </div>
 
             <div th:if="${param.creado}" class="alert alert-success">

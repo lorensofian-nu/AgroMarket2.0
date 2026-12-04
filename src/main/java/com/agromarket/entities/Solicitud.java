@@ -44,6 +44,9 @@ public class Solicitud {
     @Column(nullable = false, length = 40)
     private String unidad;
 
+    @Column(name = "peso_unidad_venta_gramos")
+    private Integer pesoUnidadVentaGramos;
+
     @Column(length = 500)
     private String mensaje;
 
@@ -110,6 +113,14 @@ public class Solicitud {
 
     public void setUnidad(String unidad) {
         this.unidad = unidad;
+    }
+
+    public Integer getPesoUnidadVentaGramos() {
+        return pesoUnidadVentaGramos;
+    }
+
+    public void setPesoUnidadVentaGramos(Integer pesoUnidadVentaGramos) {
+        this.pesoUnidadVentaGramos = pesoUnidadVentaGramos;
     }
 
     public String getMensaje() {

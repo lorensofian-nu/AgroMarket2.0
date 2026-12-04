@@ -1,11 +1,6 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title th:text="${esEdicion} ? 'Editar producto — Agromarket' : 'Nuevo producto — Agromarket'">Producto — Agromarket</title>
-    <link rel="stylesheet" th:href="@{/css/styles.css}">
-</head>
+<head th:replace="~{fragments/layout :: head(${esEdicion} ? 'Editar producto — Agromarket' : 'Nuevo producto — Agromarket')}"></head>
 <body>
     <header th:replace="~{fragments/layout :: header}"></header>
 
@@ -59,17 +54,45 @@
 
                 <div class="form-row">
                     <div class="form-group">
-                        <label for="precio">Precio en COP *</label>
+                        <label for="precio">Precio por unidad de venta (COP) *</label>
                         <input id="precio" th:field="*{precio}" type="number" step="0.01" min="0.01" required>
                         <span class="field-error" th:if="${#fields.hasErrors('precio')}" th:errors="*{precio}"></span>
                     </div>
-
-                    <div class="form-group">
-                        <label for="cantidadDisponible">Cantidad disponible *</label>
-                        <input id="cantidadDisponible" th:field="*{cantidadDisponible}" type="number" min="0" required>
-                        <span class="field-error" th:if="${#fields.hasErrors('cantidadDisponible')}" th:errors="*{cantidadDisponible}"></span>
-                    </div>
                 </div>
+
+                <fieldset class="form-stack stock-fields" th:with="inventarioPorPeso=${esEdicion and producto.pesoUnidadVentaGramos != null}">
+                    <legend>Existencias</legend>
+                    <p class="stock-detail" th:unless="${inventarioPorPeso}">Para llevar el inventario por peso, completa los dos campos de peso. Por ejemplo, 10 kg y 500 g por libra dan 20 libras para vender.</p>
+                    <p th:if="${inventarioPorPeso}" class="stock-detail">
+                        <strong th:text="${#strings.replace(producto.stockFisicoKg.toPlainString(), '.', ',') + ' kg en inventario'}">10 kg en inventario</strong>
+                        <span th:text="${' · ' + producto.cantidadDisponible + ' ' + producto.unidadVenta + ' para vender'}"> · 20 libras para vender</span>
+                        <a th:href="@{/productor/inventario(panel='movimiento', productoId=${producto.id})}">Registrar movimiento</a>
+                    </p>
+
+                    <div class="form-row">
+                        <div class="form-group" th:unless="${inventarioPorPeso}">
+                            <label for="cantidadDisponible">Cantidad disponible (solo conteo)</label>
+                            <input id="cantidadDisponible" th:field="*{cantidadDisponible}" type="number" min="0">
+                            <span class="field-error" th:if="${#fields.hasErrors('cantidadDisponible')}" th:errors="*{cantidadDisponible}"></span>
+                        </div>
+                        <div class="form-group" th:unless="${inventarioPorPeso}">
+                            <label for="stockFisicoKg">Peso disponible (kg)</label>
+                            <input id="stockFisicoKg" th:field="*{stockFisicoKg}" type="number" min="0" step="0.001" placeholder="10">
+                            <span class="field-error" th:if="${#fields.hasErrors('stockFisicoKg')}" th:errors="*{stockFisicoKg}"></span>
+                        </div>
+                        <div class="form-group">
+                            <label for="pesoUnidadVentaGramos">Peso por unidad de venta (g)</label>
+                            <input id="pesoUnidadVentaGramos" th:field="*{pesoUnidadVentaGramos}" type="number" min="1" placeholder="500"
+                                   th:required="${inventarioPorPeso}">
+                            <span class="field-error" th:if="${#fields.hasErrors('pesoUnidadVentaGramos')}" th:errors="*{pesoUnidadVentaGramos}"></span>
+                        </div>
+                        <div class="form-group">
+                            <label for="stockMinimo">Alerta mínima en unidades de venta</label>
+                            <input id="stockMinimo" th:field="*{stockMinimo}" type="number" min="0">
+                            <span class="field-error" th:if="${#fields.hasErrors('stockMinimo')}" th:errors="*{stockMinimo}"></span>
+                        </div>
+                    </div>
+                </fieldset>
 
                 <div class="form-row">
                     <div class="form-group">

@@ -16,6 +16,7 @@ import jakarta.persistence.OrderBy;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -50,6 +51,15 @@ public class Producto {
 
     @Column(name = "cantidad_disponible", nullable = false)
     private Integer cantidadDisponible;
+
+    @Column(name = "peso_unidad_venta_gramos")
+    private Integer pesoUnidadVentaGramos;
+
+    @Column(name = "stock_fisico_gramos")
+    private Long stockFisicoGramos;
+
+    @Column(name = "stock_minimo")
+    private Integer stockMinimo = 5;
 
     @Column(nullable = false, length = 80)
     private String departamento;
@@ -146,6 +156,86 @@ public class Producto {
 
     public void setCantidadDisponible(Integer cantidadDisponible) {
         this.cantidadDisponible = cantidadDisponible;
+    }
+
+    public Integer getPesoUnidadVentaGramos() {
+        return pesoUnidadVentaGramos;
+    }
+
+    public Long getStockFisicoGramos() {
+        return stockFisicoGramos;
+    }
+
+    @Transient
+    public BigDecimal getStockFisicoKg() {
+        return stockFisicoGramos == null ? null : BigDecimal.valueOf(stockFisicoGramos, 3).stripTrailingZeros();
+    }
+
+    @Transient
+    public Existencias getExistencias() {
+        return new Existencias(cantidadDisponible, stockFisicoGramos, unidadVenta);
+    }
+
+    public record Existencias(int unidades, Long gramos, String unidad) {
+    }
+
+    public void establecerStockPorPeso(int pesoUnidadGramos, long stockGramos) {
+        if (pesoUnidadGramos <= 0 || stockGramos < 0) {
+            throw new IllegalArgumentException("Indica un peso por unidad positivo y un peso disponible de cero o más.");
+        }
+        long unidades = stockGramos / pesoUnidadGramos;
+        if (unidades > Integer.MAX_VALUE) {
+            throw new IllegalArgumentException("La cantidad supera el máximo de unidades de venta permitido.");
+        }
+        pesoUnidadVentaGramos = pesoUnidadGramos;
+        stockFisicoGramos = stockGramos;
+        cantidadDisponible = (int) unidades;
+    }
+
+    public void actualizarStockEnUnidades(long unidades) {
+        if (unidades < 0 || unidades > Integer.MAX_VALUE) {
+            throw new IllegalArgumentException("La cantidad de unidades disponibles está fuera del rango permitido.");
+        }
+        if (pesoUnidadVentaGramos == null) {
+            cantidadDisponible = (int) unidades;
+            return;
+        }
+        long diferencia = unidades - cantidadDisponible;
+        establecerStockPorPeso(pesoUnidadVentaGramos, stockFisicoGramos + diferencia * pesoUnidadVentaGramos);
+    }
+
+    public static long convertirKgAGramos(BigDecimal pesoKg) {
+        try {
+            long gramos = pesoKg.movePointRight(3).longValueExact();
+            if (gramos >= 0) {
+                return gramos;
+            }
+        } catch (ArithmeticException ex) {
+            throw new IllegalArgumentException("Ingresa un peso válido en kg, con hasta tres decimales.", ex);
+        }
+        throw new IllegalArgumentException("El peso en kg debe ser de cero o más.");
+    }
+
+    public Integer getStockMinimo() {
+        return stockMinimo;
+    }
+
+    public void setStockMinimo(Integer stockMinimo) {
+        this.stockMinimo = stockMinimo;
+    }
+
+    @Transient
+    public int getStockMinimoEfectivo() {
+        return stockMinimo != null ? stockMinimo : 5;
+    }
+
+    @Transient
+    public boolean isStockBajo() {
+        int disponible = cantidadDisponible != null ? cantidadDisponible : 0;
+        return disponible > 0
+                && disponible <= getStockMinimoEfectivo()
+                && estado != EstadoProducto.INACTIVO
+                && estado != EstadoProducto.RECHAZADO;
     }
 
     public String getDepartamento() {

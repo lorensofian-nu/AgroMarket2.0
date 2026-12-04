@@ -1,11 +1,6 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title th:text="${producto.nombre} + ' — Agromarket'">Detalle — Agromarket</title>
-    <link rel="stylesheet" th:href="@{/css/styles.css}">
-</head>
+<head th:replace="~{fragments/layout :: head(${producto.nombre} + ' — Agromarket')}"></head>
 <body>
     <header th:replace="~{fragments/layout :: header}"></header>
 
@@ -35,6 +30,10 @@
                     <div>
                         <dt>Cantidad disponible</dt>
                         <dd th:text="${producto.cantidadDisponible} + ' ' + ${producto.unidadVenta}">50 kg</dd>
+                    </div>
+                    <div th:if="${producto.pesoUnidadVentaGramos != null}">
+                        <dt>Peso por unidad de venta</dt>
+                        <dd th:text="${producto.pesoUnidadVentaGramos + ' g'}">500 g</dd>
                     </div>
                     <div>
                         <dt>Ubicación</dt>

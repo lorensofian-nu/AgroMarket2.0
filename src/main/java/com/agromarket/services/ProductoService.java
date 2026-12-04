@@ -5,6 +5,8 @@ import com.agromarket.entities.Categoria;
 import com.agromarket.entities.EstadoProducto;
 import com.agromarket.entities.ImagenProducto;
 import com.agromarket.entities.Producto;
+import com.agromarket.entities.Producto.Existencias;
+import com.agromarket.entities.TipoMovimientoInventario;
 import com.agromarket.entities.Usuario;
 import com.agromarket.repositories.CategoriaRepository;
 import com.agromarket.repositories.ImagenProductoRepository;
@@ -12,6 +14,7 @@ import com.agromarket.repositories.ProductoRepository;
 import com.agromarket.repositories.UsuarioRepository;
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Objects;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -29,18 +32,21 @@ public class ProductoService {
     private final ImagenProductoRepository imagenProductoRepository;
     private final UsuarioRepository usuarioRepository;
     private final CloudinaryService cloudinaryService;
+    private final InventarioService inventarioService;
 
     public ProductoService(
             ProductoRepository productoRepository,
             CategoriaRepository categoriaRepository,
             ImagenProductoRepository imagenProductoRepository,
             UsuarioRepository usuarioRepository,
-            CloudinaryService cloudinaryService) {
+            CloudinaryService cloudinaryService,
+            InventarioService inventarioService) {
         this.productoRepository = productoRepository;
         this.categoriaRepository = categoriaRepository;
         this.imagenProductoRepository = imagenProductoRepository;
         this.usuarioRepository = usuarioRepository;
         this.cloudinaryService = cloudinaryService;
+        this.inventarioService = inventarioService;
     }
 
     @Transactional(readOnly = true)
@@ -109,6 +115,8 @@ public class ProductoService {
         form.setPrecio(producto.getPrecio());
         form.setUnidadVenta(producto.getUnidadVenta());
         form.setCantidadDisponible(producto.getCantidadDisponible());
+        form.setPesoUnidadVentaGramos(producto.getPesoUnidadVentaGramos());
+        form.setStockMinimo(producto.getStockMinimoEfectivo());
         form.setDepartamento(producto.getDepartamento());
         form.setMunicipio(producto.getMunicipio());
         return form;
@@ -130,7 +138,14 @@ public class ProductoService {
 
         Producto guardado = productoRepository.save(producto);
         adjuntarImagenes(guardado, imagenes);
-        return productoRepository.save(guardado);
+        Producto resultado = productoRepository.save(guardado);
+        inventarioService.registrarMovimientoSistema(
+                resultado,
+                TipoMovimientoInventario.ENTRADA,
+                new Existencias(0, resultado.getStockFisicoGramos() == null ? null : 0L, resultado.getUnidadVenta()),
+                "Stock inicial al publicar producto",
+                "PUBLICACION");
+        return resultado;
     }
 
     /**
@@ -142,38 +157,66 @@ public class ProductoService {
             String correoProductor,
             ProductoForm form,
             List<MultipartFile> nuevasImagenes) {
-        Producto producto = buscarPropio(productoId, correoProductor);
+        Producto producto = buscarPropioParaActualizar(productoId, correoProductor);
         Categoria categoria = validarYBuscarCategoria(form.getCategoriaId());
         validarReglasComerciales(form);
 
+        Existencias anterior = producto.getExistencias();
+        String unidadAnterior = producto.getUnidadVenta();
+        Integer pesoAnterior = producto.getPesoUnidadVentaGramos();
+        boolean cambioUnidad = !unidadAnterior.equals(form.getUnidadVenta().trim());
+        if (cambioUnidad) {
+            inventarioService.conservarUnidadHistorica(producto);
+        }
         aplicarDatosFormulario(producto, form, categoria);
         if (producto.getEstado() == EstadoProducto.RECHAZADO) {
             producto.setEstado(EstadoProducto.PENDIENTE_APROBACION);
             producto.setMotivoRechazo(null);
+        } else if (producto.getCantidadDisponible() == 0 && producto.getEstado() == EstadoProducto.DISPONIBLE) {
+            producto.setEstado(EstadoProducto.AGOTADO);
+        } else if (producto.getCantidadDisponible() > 0 && producto.getEstado() == EstadoProducto.AGOTADO) {
+            producto.setEstado(EstadoProducto.DISPONIBLE);
         }
 
         adjuntarImagenes(producto, nuevasImagenes);
-        return productoRepository.save(producto);
+        Producto actualizado = productoRepository.save(producto);
+
+        boolean cambioFormato = cambioUnidad || !Objects.equals(pesoAnterior, actualizado.getPesoUnidadVentaGramos());
+        TipoMovimientoInventario tipo = cambioFormato ? TipoMovimientoInventario.AJUSTE
+                : tipoCambioDeExistencias(anterior, actualizado.getExistencias());
+        String motivo = cambioUnidad ? "Unidad de venta anterior: " + unidadAnterior + ". Nueva: " + actualizado.getUnidadVenta() + "."
+                : cambioFormato ? "Actualización del peso por unidad de venta"
+                : "Actualización de existencias desde edición de producto";
+        inventarioService.registrarMovimientoSistema(actualizado, tipo, anterior, motivo, "EDICION");
+        return actualizado;
     }
 
     @Transactional
     public Producto marcarAgotado(Long productoId, String correoProductor) {
-        Producto producto = buscarPropio(productoId, correoProductor);
+        Producto producto = buscarPropioParaActualizar(productoId, correoProductor);
+        Existencias anterior = producto.getExistencias();
         producto.setEstado(EstadoProducto.AGOTADO);
-        producto.setCantidadDisponible(0);
-        return productoRepository.save(producto);
+        if (anterior.gramos() != null) {
+            producto.establecerStockPorPeso(producto.getPesoUnidadVentaGramos(), 0);
+        } else {
+            producto.actualizarStockEnUnidades(0);
+        }
+        Producto actualizado = productoRepository.save(producto);
+        inventarioService.registrarMovimientoSistema(
+                actualizado, TipoMovimientoInventario.SALIDA, anterior, "Producto marcado como agotado", "AGOTADO");
+        return actualizado;
     }
 
     @Transactional
     public Producto desactivar(Long productoId, String correoProductor) {
-        Producto producto = buscarPropio(productoId, correoProductor);
+        Producto producto = buscarPropioParaActualizar(productoId, correoProductor);
         producto.setEstado(EstadoProducto.INACTIVO);
         return productoRepository.save(producto);
     }
 
     @Transactional
     public void eliminarImagen(Long productoId, Long imagenId, String correoProductor) {
-        Producto producto = buscarPropio(productoId, correoProductor);
+        Producto producto = buscarPropioParaActualizar(productoId, correoProductor);
         ImagenProducto imagen = imagenProductoRepository.findByIdAndProductoId(imagenId, producto.getId())
                 .orElseThrow(() -> new IllegalArgumentException("Imagen no encontrada para este producto."));
 
@@ -187,7 +230,7 @@ public class ProductoService {
      */
     @Transactional
     public Producto aprobar(Long productoId) {
-        Producto producto = productoRepository.findById(productoId)
+        Producto producto = productoRepository.buscarParaActualizar(productoId)
                 .orElseThrow(() -> new IllegalArgumentException("Producto no encontrado."));
         producto.setEstado(producto.getCantidadDisponible() > 0 ? EstadoProducto.DISPONIBLE : EstadoProducto.AGOTADO);
         producto.setMotivoRechazo(null);
@@ -202,7 +245,7 @@ public class ProductoService {
         if (motivo == null || motivo.trim().isEmpty()) {
             throw new IllegalArgumentException("Debes indicar el motivo del rechazo.");
         }
-        Producto producto = productoRepository.findById(productoId)
+        Producto producto = productoRepository.buscarParaActualizar(productoId)
                 .orElseThrow(() -> new IllegalArgumentException("Producto no encontrado."));
         producto.setEstado(EstadoProducto.RECHAZADO);
         producto.setMotivoRechazo(motivo.trim());
@@ -234,7 +277,8 @@ public class ProductoService {
         producto.setCategoria(categoria);
         producto.setPrecio(form.getPrecio());
         producto.setUnidadVenta(form.getUnidadVenta().trim());
-        producto.setCantidadDisponible(form.getCantidadDisponible());
+        aplicarExistencias(producto, form);
+        producto.setStockMinimo(form.getStockMinimo() != null ? form.getStockMinimo() : 5);
         producto.setDepartamento(form.getDepartamento().trim());
         producto.setMunicipio(form.getMunicipio().trim());
     }
@@ -243,9 +287,42 @@ public class ProductoService {
         if (form.getPrecio() == null || form.getPrecio().compareTo(BigDecimal.ZERO) <= 0) {
             throw new IllegalArgumentException("El precio debe ser mayor que cero.");
         }
-        if (form.getCantidadDisponible() == null || form.getCantidadDisponible() < 0) {
-            throw new IllegalArgumentException("La cantidad disponible no puede ser negativa.");
+        if (form.getStockMinimo() != null && form.getStockMinimo() < 0) {
+            throw new IllegalArgumentException("El stock mínimo no puede ser negativo.");
         }
+    }
+
+    private void aplicarExistencias(Producto producto, ProductoForm form) {
+        Integer gramosPorUnidad = form.getPesoUnidadVentaGramos() != null
+                ? form.getPesoUnidadVentaGramos() : producto.getPesoUnidadVentaGramos();
+        Long pesoDisponible = producto.getStockFisicoGramos();
+        if (form.getStockFisicoKg() != null) {
+            pesoDisponible = Producto.convertirKgAGramos(form.getStockFisicoKg());
+        }
+
+        if (gramosPorUnidad == null && pesoDisponible == null) {
+            if (form.getCantidadDisponible() == null) {
+                throw new IllegalArgumentException("Indica la cantidad disponible o configura las existencias por peso.");
+            }
+            producto.actualizarStockEnUnidades(form.getCantidadDisponible());
+        } else if (gramosPorUnidad == null || pesoDisponible == null) {
+            throw new IllegalArgumentException("Para vender por peso, completa el peso disponible en kg y los gramos por unidad de venta.");
+        } else {
+            producto.establecerStockPorPeso(gramosPorUnidad, pesoDisponible);
+        }
+    }
+
+    private TipoMovimientoInventario tipoCambioDeExistencias(Existencias anterior, Existencias actual) {
+        boolean aumento = anterior.gramos() != null
+                ? actual.gramos() > anterior.gramos()
+                : actual.unidades() > anterior.unidades();
+        return aumento ? TipoMovimientoInventario.ENTRADA : TipoMovimientoInventario.SALIDA;
+    }
+
+    private Producto buscarPropioParaActualizar(Long productoId, String correoProductor) {
+        Usuario productor = buscarUsuario(correoProductor);
+        return productoRepository.buscarPropioParaActualizar(productoId, productor.getId())
+                .orElseThrow(() -> new IllegalArgumentException("Producto no encontrado o sin permisos para modificarlo."));
     }
 
     private Categoria validarYBuscarCategoria(Long categoriaId) {
