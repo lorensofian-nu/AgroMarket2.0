@@ -13,7 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Lógica de negocio para reseñas básicas de productos.
+ * Lógica de negocio para reseñas y reputación de productos y productores.
  */
 @Service
 public class ResenaService {
@@ -34,6 +34,33 @@ public class ResenaService {
     @Transactional(readOnly = true)
     public List<Resena> listarPorProducto(Long productoId) {
         return resenaRepository.findByProductoIdConAutor(productoId);
+    }
+
+    @Transactional(readOnly = true)
+    public double obtenerPromedioProducto(Long productoId) {
+        Double promedio = resenaRepository.promedioCalificacionPorProducto(productoId);
+        return promedio == null ? 0.0 : Math.round(promedio * 10.0) / 10.0;
+    }
+
+    @Transactional(readOnly = true)
+    public long contarResenasProducto(Long productoId) {
+        return resenaRepository.countByProductoId(productoId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Resena> listarPorProductor(Long productorId) {
+        return resenaRepository.findByProductorIdConAutorYProducto(productorId);
+    }
+
+    @Transactional(readOnly = true)
+    public double obtenerPromedioProductor(Long productorId) {
+        Double promedio = resenaRepository.promedioCalificacionPorProductor(productorId);
+        return promedio == null ? 0.0 : Math.round(promedio * 10.0) / 10.0;
+    }
+
+    @Transactional(readOnly = true)
+    public long contarResenasProductor(Long productorId) {
+        return resenaRepository.contarPorProductorId(productorId);
     }
 
     @Transactional

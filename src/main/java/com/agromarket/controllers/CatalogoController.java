@@ -61,8 +61,14 @@ public class CatalogoController {
     public String detalle(@PathVariable Long id, Model model) {
         try {
             Producto producto = productoService.buscarDetallePublico(id);
+            Long productorId = producto.getProductor().getId();
+
             model.addAttribute("producto", producto);
             model.addAttribute("resenas", resenaService.listarPorProducto(id));
+            model.addAttribute("promedioProducto", resenaService.obtenerPromedioProducto(id));
+            model.addAttribute("totalResenasProducto", resenaService.contarResenasProducto(id));
+            model.addAttribute("promedioProductor", resenaService.obtenerPromedioProductor(productorId));
+            model.addAttribute("totalResenasProductor", resenaService.contarResenasProductor(productorId));
 
             SolicitudForm solicitudForm = new SolicitudForm();
             solicitudForm.setProductoId(id);
