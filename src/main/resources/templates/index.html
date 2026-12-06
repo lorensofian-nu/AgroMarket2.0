@@ -1,26 +1,48 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title th:text="${titulo}">Agromarket</title>
-    <link rel="stylesheet" th:href="@{/css/styles.css}">
-</head>
+<head th:replace="~{fragments/layout :: head(${titulo})}"></head>
 <body>
     <header th:replace="~{fragments/layout :: header}"></header>
 
-    <main class="container hero">
-        <h1 th:text="${titulo}">Agromarket</h1>
-        <p class="lead" th:text="${subtitulo}">Conectando el campo con nuevas oportunidades</p>
-        <p class="description">
-            Plataforma web de comercialización agrícola en Colombia para conectar productores y compradores.
-        </p>
-        <div class="hero-actions">
-            <a class="btn btn-primary" th:href="@{/catalogo}">Explorar catálogo</a>
-            <a sec:authorize="isAnonymous()" class="btn btn-secondary" th:href="@{/registro}">Crear cuenta</a>
-            <a sec:authorize="isAnonymous()" class="btn btn-secondary" th:href="@{/login}">Iniciar sesión</a>
-            <a sec:authorize="isAuthenticated()" class="btn btn-secondary" th:href="@{/perfil}">Ir a mi perfil</a>
-        </div>
+    <main class="container page-content">
+        <section class="hero-banner">
+            <div class="hero-logo-box">
+                <img th:src="@{/images/logo-agromarket.png}" alt="Logo Agromarket" class="hero-logo">
+            </div>
+            <div class="hero-copy">
+                <span class="hero-pill">Del campo a tu negocio, sin intermediarios</span>
+                <h1 th:text="${titulo}">Agromarket</h1>
+                <p class="hero-lead" th:text="${subtitulo}">Conectando el campo con nuevas oportunidades</p>
+                <p class="hero-description">
+                    Plataforma web de comercialización agrícola en Colombia para conectar productores y compradores de forma directa y transparente.
+                </p>
+                <div class="hero-actions">
+                    <a class="btn btn-accent" th:href="@{/catalogo}">Explorar catálogo</a>
+                    <a sec:authorize="hasRole('PRODUCTOR')" class="btn btn-hero-outline" th:href="@{/productor/inventario}">Ir a mi inventario</a>
+                    <a sec:authorize="isAnonymous()" class="btn btn-hero-outline" th:href="@{/registro}">Crear cuenta</a>
+                    <a sec:authorize="isAnonymous()" class="btn btn-hero-outline" th:href="@{/login}">Iniciar sesión</a>
+                    <a sec:authorize="isAuthenticated()" class="btn btn-hero-outline" th:href="@{/perfil}">Ir a mi perfil</a>
+                </div>
+            </div>
+        </section>
+
+        <section class="features-grid" aria-label="Beneficios de Agromarket">
+            <article class="card feature-card feature-green">
+                <span class="feature-tag">Directo</span>
+                <h2>Sin intermediarios</h2>
+                <p>Conecta directamente con productores y asociaciones agrícolas en todo el país.</p>
+            </article>
+            <article class="card feature-card feature-harvest">
+                <span class="feature-tag">Inventario</span>
+                <h2>Control de existencias</h2>
+                <p>Registra cantidades disponibles, entradas de cosecha, salidas y alertas de stock mínimo.</p>
+            </article>
+            <article class="card feature-card feature-shield">
+                <span class="feature-tag">Confiable</span>
+                <h2>Solicitudes y reseñas</h2>
+                <p>Gestiona solicitudes comerciales con descuento automático de inventario y reseñas básicas.</p>
+            </article>
+        </section>
     </main>
 
     <footer th:replace="~{fragments/layout :: footer}"></footer>
