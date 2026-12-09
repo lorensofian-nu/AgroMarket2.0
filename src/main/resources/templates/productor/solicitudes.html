@@ -40,7 +40,11 @@
                                 <strong th:text="${sol.comprador.nombre}">Comprador</strong>
                                 <div class="muted" style="margin-bottom:0; font-size:0.82rem;" th:text="${sol.comprador.correo}">correo</div>
                             </td>
-                            <td th:text="${sol.cantidadSolicitada + ' ' + sol.unidad}">10 kg</td>
+                            <td>
+                                <span th:text="${sol.cantidadSolicitada + ' ' + sol.unidad}">10 kg</span>
+                                <div class="muted" style="margin-bottom:0; font-size:0.82rem;" th:if="${sol.precioUnitario != null}"
+                                     th:text="${'$' + #numbers.formatDecimal(sol.precioUnitario, 0, 'POINT', 0, 'COMMA') + ' c/u · Total $' + #numbers.formatDecimal(sol.totalEstimado, 0, 'POINT', 0, 'COMMA') + ' COP'}">$3.200 c/u · Total $32.000 COP</div>
+                            </td>
                             <td th:text="${sol.mensaje != null ? sol.mensaje : '—'}">—</td>
                             <td><span class="badge" th:text="${sol.estado.name()}">PENDIENTE</span></td>
                             <td>

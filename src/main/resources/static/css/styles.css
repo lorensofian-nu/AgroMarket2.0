@@ -1112,3 +1112,20 @@ a {
     font-size: 0.85rem;
     background-color: #FAFFF5;
 }
+
+/* Costos y rentabilidad */
+.costos-ganancia-positiva {
+    color: var(--color-success);
+}
+
+.costos-ganancia-negativa {
+    color: var(--color-error);
+}
+
+.costos-barra {
+    display: block;
+    width: 100%;
+    min-width: 5rem;
+    height: 0.75rem;
+    accent-color: var(--color-primary-dark);
+}
