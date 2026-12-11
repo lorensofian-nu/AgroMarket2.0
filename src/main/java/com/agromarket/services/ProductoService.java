@@ -6,6 +6,7 @@ import com.agromarket.entities.EstadoProducto;
 import com.agromarket.entities.ImagenProducto;
 import com.agromarket.entities.Producto;
 import com.agromarket.entities.Producto.Existencias;
+import com.agromarket.entities.Rol;
 import com.agromarket.entities.TipoMovimientoInventario;
 import com.agromarket.entities.Usuario;
 import com.agromarket.repositories.CategoriaRepository;
@@ -13,6 +14,7 @@ import com.agromarket.repositories.ImagenProductoRepository;
 import com.agromarket.repositories.ProductoRepository;
 import com.agromarket.repositories.UsuarioRepository;
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import org.springframework.data.domain.Page;
@@ -88,6 +90,25 @@ public class ProductoService {
         }
         producto.getImagenes().size();
         return producto;
+    }
+
+    /**
+     * Obtiene el perfil público de un productor activo y sus productos disponibles.
+     */
+    @Transactional(readOnly = true)
+    public PerfilPublicoProductor obtenerPerfilPublicoProductor(Long productorId) {
+        Usuario productor = usuarioRepository.findById(productorId)
+                .filter(u -> u.isActivo() && u.tieneRol(Rol.PRODUCTOR))
+                .orElseThrow(() -> new IllegalArgumentException("Productor no disponible."));
+        if (productor.getPerfilProductor() != null) {
+            productor.getPerfilProductor().getNombreFinca();
+        }
+        List<Producto> disponibles = productoRepository.listarDisponiblesPorProductor(productorId);
+        disponibles.forEach(p -> p.getImagenes().size());
+        return new PerfilPublicoProductor(productor, disponibles);
+    }
+
+    public record PerfilPublicoProductor(Usuario productor, List<Producto> productos) {
     }
 
     @Transactional(readOnly = true)
@@ -257,17 +278,30 @@ public class ProductoService {
             return;
         }
         int siguienteOrden = producto.getImagenes().size();
-        for (MultipartFile archivo : imagenes) {
-            if (archivo == null || archivo.isEmpty()) {
-                continue;
+        List<String> publicIdsSubidos = new ArrayList<>();
+        try {
+            for (MultipartFile archivo : imagenes) {
+                if (archivo == null || archivo.isEmpty()) {
+                    continue;
+                }
+                CloudinaryService.ImagenSubida subida = cloudinaryService.subirImagen(archivo);
+                publicIdsSubidos.add(subida.publicId());
+                ImagenProducto imagen = new ImagenProducto();
+                imagen.setProducto(producto);
+                imagen.setUrl(subida.url());
+                imagen.setPublicId(subida.publicId());
+                imagen.setOrden(siguienteOrden++);
+                producto.getImagenes().add(imagen);
             }
-            CloudinaryService.ImagenSubida subida = cloudinaryService.subirImagen(archivo);
-            ImagenProducto imagen = new ImagenProducto();
-            imagen.setProducto(producto);
-            imagen.setUrl(subida.url());
-            imagen.setPublicId(subida.publicId());
-            imagen.setOrden(siguienteOrden++);
-            producto.getImagenes().add(imagen);
+        } catch (RuntimeException ex) {
+            for (String publicId : publicIdsSubidos) {
+                try {
+                    cloudinaryService.eliminarImagen(publicId);
+                } catch (RuntimeException ignored) {
+                    // Mejor esfuerzo al limpiar imágenes ya subidas tras un fallo parcial
+                }
+            }
+            throw ex;
         }
     }
 

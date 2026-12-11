@@ -81,6 +81,37 @@
 
                 <button type="submit" class="btn btn-primary">Guardar cambios</button>
             </form>
+
+            <hr style="margin: 2rem 0; border: 0; border-top: 1px solid var(--border, #e2e8f0);">
+
+            <div th:if="${mensajePassword}" class="alert alert-success" th:text="${mensajePassword}"></div>
+            <div th:if="${errorPassword}" class="alert alert-error" th:text="${errorPassword}"></div>
+
+            <form th:action="@{/perfil/password}" th:object="${cambiarPasswordForm}" method="post" class="form-stack">
+                <h2>Cambiar contraseña</h2>
+
+                <div class="form-group">
+                    <label for="passwordActual">Contraseña actual *</label>
+                    <input id="passwordActual" th:field="*{passwordActual}" type="password" required>
+                    <span class="field-error" th:if="${#fields.hasErrors('passwordActual')}" th:errors="*{passwordActual}"></span>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="nuevaPassword">Nueva contraseña *</label>
+                        <input id="nuevaPassword" th:field="*{nuevaPassword}" type="password" required minlength="6" maxlength="100">
+                        <span class="field-error" th:if="${#fields.hasErrors('nuevaPassword')}" th:errors="*{nuevaPassword}"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="confirmarPassword">Confirmar nueva contraseña *</label>
+                        <input id="confirmarPassword" th:field="*{confirmarPassword}" type="password" required minlength="6" maxlength="100">
+                        <span class="field-error" th:if="${#fields.hasErrors('confirmarPassword')}" th:errors="*{confirmarPassword}"></span>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-secondary">Actualizar contraseña</button>
+            </form>
         </section>
     </main>
 

@@ -59,6 +59,20 @@
                     </tbody>
                 </table>
             </div>
+
+            <nav th:if="${usuariosPage != null and usuariosPage.totalPages > 1}" class="pagination" aria-label="Paginación de usuarios">
+                <a th:if="${usuariosPage.hasPrevious()}"
+                   class="btn btn-secondary btn-sm"
+                   th:href="@{/admin/usuarios(page=${usuariosPage.number - 1}, q=${q})}">
+                    Anterior
+                </a>
+                <span class="muted" th:text="'Página ' + ${usuariosPage.number + 1} + ' de ' + ${usuariosPage.totalPages}">Página 1 de 1</span>
+                <a th:if="${usuariosPage.hasNext()}"
+                   class="btn btn-secondary btn-sm"
+                   th:href="@{/admin/usuarios(page=${usuariosPage.number + 1}, q=${q})}">
+                    Siguiente
+                </a>
+            </nav>
         </section>
     </main>
 

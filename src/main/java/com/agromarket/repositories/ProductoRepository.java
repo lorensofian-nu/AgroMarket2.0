@@ -21,6 +21,15 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
     @EntityGraph(attributePaths = {"categoria"})
     List<Producto> findByProductorIdOrderByFechaCreacionDesc(Long productorId);
 
+    @Query("""
+            SELECT p FROM Producto p
+            JOIN FETCH p.categoria
+            WHERE p.productor.id = :productorId
+              AND p.estado = com.agromarket.entities.EstadoProducto.DISPONIBLE
+            ORDER BY p.fechaCreacion DESC
+            """)
+    List<Producto> listarDisponiblesPorProductor(@Param("productorId") Long productorId);
+
     Optional<Producto> findByIdAndProductorId(Long id, Long productorId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
@@ -39,6 +48,9 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
 
     long countByCategoriaId(Long categoriaId);
 
+    @Query("SELECT p.categoria.id, COUNT(p) FROM Producto p GROUP BY p.categoria.id")
+    List<Object[]> contarProductosAgrupadosPorCategoria();
+
     @Query("""
             SELECT p FROM Producto p
             JOIN FETCH p.categoria
@@ -47,6 +59,18 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
             ORDER BY p.fechaCreacion DESC
             """)
     List<Producto> listarParaAdmin(@Param("estado") EstadoProducto estado);
+
+    @Query(value = """
+            SELECT p FROM Producto p
+            JOIN FETCH p.categoria
+            JOIN FETCH p.productor
+            WHERE (:estado IS NULL OR p.estado = :estado)
+            """,
+            countQuery = """
+            SELECT COUNT(p) FROM Producto p
+            WHERE (:estado IS NULL OR p.estado = :estado)
+            """)
+    Page<Producto> listarParaAdmin(@Param("estado") EstadoProducto estado, Pageable pageable);
 
     @Query(value = """
             SELECT p FROM Producto p

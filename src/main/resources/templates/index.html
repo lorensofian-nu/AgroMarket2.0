@@ -40,8 +40,40 @@
             <article class="card feature-card feature-shield">
                 <span class="feature-tag">Confiable</span>
                 <h2>Solicitudes y reseñas</h2>
-                <p>Gestiona solicitudes comerciales con descuento automático de inventario y reseñas básicas.</p>
+                <p>Gestiona solicitudes comerciales con descuento automático de inventario y reseñas verificadas.</p>
             </article>
+        </section>
+
+        <section th:if="${!#lists.isEmpty(destacados)}" class="featured-section" aria-label="Productos destacados">
+            <div class="section-header">
+                <div>
+                    <h2>Cosechas disponibles</h2>
+                    <p class="muted" style="margin-bottom: 0;">Productos recién publicados listos para solicitud comercial.</p>
+                </div>
+                <a class="btn btn-secondary btn-sm" th:href="@{/catalogo}">Ver todo el catálogo &rarr;</a>
+            </div>
+
+            <div class="catalog-grid">
+                <article class="card product-card" th:each="prod, iter : ${destacados}">
+                    <div class="product-thumb">
+                        <img th:if="${!#lists.isEmpty(prod.imagenes)}"
+                             th:src="${prod.imagenes[0].url}"
+                             th:alt="${prod.nombre}">
+                        <div th:if="${#lists.isEmpty(prod.imagenes)}"
+                             class="thumb-placeholder thumb-initial"
+                             th:classappend="' thumb-tone-' + (${iter.index} % 4)">
+                            <span th:text="${#strings.substring(prod.nombre, 0, 1).toUpperCase()}">P</span>
+                        </div>
+                    </div>
+                    <div class="product-body">
+                        <span class="badge" th:text="${prod.categoria.nombre}">Categoría</span>
+                        <h3 th:text="${prod.nombre}">Nombre</h3>
+                        <p class="price" th:text="${'$' + #numbers.formatDecimal(prod.precio, 0, 'POINT', 0, 'COMMA') + ' COP / ' + prod.unidadVenta}">$3.500 COP / kg</p>
+                        <p class="muted" th:text="${prod.municipio + ', ' + prod.departamento}">Tunja, Boyacá</p>
+                        <a class="btn btn-primary btn-block" th:href="@{/catalogo/{id}(id=${prod.id})}">Ver detalle</a>
+                    </div>
+                </article>
+            </div>
         </section>
     </main>
 

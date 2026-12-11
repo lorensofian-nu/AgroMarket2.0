@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${productor.nombre} + ' — Agromarket')}"></head>
+<body>
+    <header th:replace="~{fragments/layout :: header}"></header>
+
+    <main class="container page-content">
+        <div style="margin-bottom: 1rem;">
+            <a th:href="@{/catalogo}" class="btn btn-secondary btn-sm">&larr; Volver al catálogo</a>
+        </div>
+
+        <section class="card" style="margin-bottom: 1.5rem;">
+            <div class="profile-header">
+                <div>
+                    <span class="badge">Productor verificado</span>
+                    <h1 style="margin-top: 0.4rem;"
+                        th:text="${productor.perfilProductor != null and productor.perfilProductor.nombreFinca != null ? productor.perfilProductor.nombreFinca : productor.nombre}">
+                        Finca Productora
+                    </h1>
+                    <p class="muted" style="margin-bottom: 0.25rem;" th:text="'Responsable: ' + ${productor.nombre}">Responsable</p>
+                    <p class="muted" style="margin-bottom: 0;"
+                       th:if="${productor.departamento != null or productor.municipio != null}"
+                       th:text="${(productor.municipio != null ? productor.municipio : '') + (productor.departamento != null ? ', ' + productor.departamento : '')}">
+                        Ubicación
+                    </p>
+                </div>
+            </div>
+            <p th:if="${productor.perfilProductor != null and productor.perfilProductor.descripcion != null}"
+               th:text="${productor.perfilProductor.descripcion}">
+                Descripción comercial del productor.
+            </p>
+        </section>
+
+        <section>
+            <h2 style="color: var(--color-primary-dark); margin-bottom: 1rem;">Productos disponibles</h2>
+
+            <div th:if="${#lists.isEmpty(productos)}" class="card empty-state">
+                <p>Este productor no tiene productos disponibles en este momento.</p>
+            </div>
+
+            <div th:if="${!#lists.isEmpty(productos)}" class="catalog-grid">
+                <article class="card product-card" th:each="prod, iter : ${productos}">
+                    <div class="product-thumb">
+                        <img th:if="${!#lists.isEmpty(prod.imagenes)}"
+                             th:src="${prod.imagenes[0].url}"
+                             th:alt="${prod.nombre}">
+                        <div th:if="${#lists.isEmpty(prod.imagenes)}"
+                             class="thumb-placeholder thumb-initial"
+                             th:classappend="' thumb-tone-' + (${iter.index} % 4)">
+                            <span th:text="${#strings.substring(prod.nombre, 0, 1).toUpperCase()}">P</span>
+                        </div>
+                    </div>
+                    <div class="product-body">
+                        <span class="badge" th:text="${prod.categoria.nombre}">Categoría</span>
+                        <h3 th:text="${prod.nombre}">Producto</h3>
+                        <p class="price" th:text="${'$' + #numbers.formatDecimal(prod.precio, 0, 'POINT', 0, 'COMMA') + ' COP / ' + prod.unidadVenta}">$3.500 COP / kg</p>
+                        <p class="stock" th:text="'Disponible: ' + ${prod.cantidadDisponible} + ' ' + ${prod.unidadVenta}">Disponible: 50 kg</p>
+                        <a class="btn btn-primary btn-block" th:href="@{/catalogo/{id}(id=${prod.id})}">Ver detalle</a>
+                    </div>
+                </article>
+            </div>
+        </section>
+    </main>
+
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

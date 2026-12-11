@@ -53,6 +53,10 @@ public class SolicitudService {
         if (form.getCantidadSolicitada() == null || form.getCantidadSolicitada() < 1) {
             throw new IllegalArgumentException("La cantidad solicitada debe ser al menos 1.");
         }
+        if (form.getCantidadSolicitada() > producto.getCantidadDisponible()) {
+            throw new IllegalArgumentException(
+                    "La cantidad solicitada supera el stock disponible (" + producto.getCantidadDisponible() + ").");
+        }
 
         Solicitud solicitud = new Solicitud();
         solicitud.setComprador(comprador);

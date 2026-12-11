@@ -25,7 +25,7 @@
                 <a th:href="@{/}"
                    th:classappend="${currentPath == '/'} ? ' nav-active'">Inicio</a>
                 <a th:href="@{/catalogo}"
-                   th:classappend="${currentPath != null and currentPath.startsWith('/catalogo')} ? ' nav-active'">Catálogo</a>
+                   th:classappend="${currentPath != null and (currentPath.startsWith('/catalogo') or currentPath.startsWith('/productores'))} ? ' nav-active'">Catálogo</a>
                 <a sec:authorize="hasRole('COMPRADOR')"
                    th:href="@{/comprador/solicitudes}"
                    th:classappend="${currentPath != null and currentPath.startsWith('/comprador/solicitudes')} ? ' nav-active'">Mis solicitudes</a>
@@ -81,6 +81,7 @@
                 <ul>
                     <li>Productores verificados</li>
                     <li>Control de inventario agrícola</li>
+                    <li>Solicitudes comerciales directas</li>
                     <li>Cobertura en Colombia</li>
                 </ul>
             </div>

@@ -1,5 +1,6 @@
 package com.agromarket.services;
 
+import com.agromarket.dto.CambiarPasswordForm;
 import com.agromarket.dto.PerfilForm;
 import com.agromarket.dto.RegistroForm;
 import com.agromarket.entities.PerfilProductor;
@@ -124,6 +125,25 @@ public class UsuarioService {
         }
 
         return usuarioRepository.save(usuario);
+    }
+
+    /**
+     * Cambia la contraseña del usuario verificando su contraseña actual.
+     */
+    @Transactional
+    public void cambiarPassword(String correo, CambiarPasswordForm form) {
+        Usuario usuario = buscarPorCorreo(correo);
+        if (!passwordEncoder.matches(form.getPasswordActual(), usuario.getPassword())) {
+            throw new IllegalArgumentException("La contraseña actual es incorrecta.");
+        }
+        if (!form.getNuevaPassword().equals(form.getConfirmarPassword())) {
+            throw new IllegalArgumentException("Las nuevas contraseñas no coinciden.");
+        }
+        if (passwordEncoder.matches(form.getNuevaPassword(), usuario.getPassword())) {
+            throw new IllegalArgumentException("La nueva contraseña debe ser diferente a la actual.");
+        }
+        usuario.setPassword(passwordEncoder.encode(form.getNuevaPassword()));
+        usuarioRepository.save(usuario);
     }
 
     private String limpiarTexto(String valor) {
