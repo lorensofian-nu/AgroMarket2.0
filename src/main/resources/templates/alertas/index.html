@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Alertas — Agromarket')}"></head>
+<body>
+    <header th:replace="~{fragments/layout :: header}"></header>
+
+    <main class="container page-content">
+        <section class="card">
+            <div class="profile-header">
+                <div>
+                    <h1>Alertas comerciales</h1>
+                    <p class="muted">Compradores interesados, oportunidades de venta y respuestas a tus solicitudes.</p>
+                </div>
+                <div class="table-actions">
+                    <a sec:authorize="hasRole('COMPRADOR')" class="btn btn-secondary" th:href="@{/comprador/busquedas}">Busco un producto</a>
+                    <form th:if="${alertasSinLeer > 0}" th:action="@{/alertas/leer-todas}" method="post" class="inline-form">
+                        <button type="submit" class="btn btn-primary">Marcar todas como leídas</button>
+                    </form>
+                </div>
+            </div>
+
+            <div th:if="${#lists.isEmpty(alertas)}" class="empty-state">
+                <p>No tienes alertas todavía. Te avisaremos aquí cuando haya movimiento.</p>
+            </div>
+
+            <div th:if="${!#lists.isEmpty(alertas)}" class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Tipo</th>
+                            <th>Alerta</th>
+                            <th>Fecha</th>
+                            <th>Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="alerta : ${alertas}">
+                            <td>
+                                <span class="badge" style="white-space: nowrap;"
+                                      th:classappend="${alerta.tipo.name() == 'OPORTUNIDAD_VENTA' ? 'badge-warning' : (alerta.tipo.name() == 'SOLICITUD_CANCELADA' ? 'badge-danger' : '')}"
+                                      th:text="${alerta.tipo.etiqueta}">Tipo</span>
+                            </td>
+                            <td>
+                                <strong th:unless="${alerta.leida}" th:text="${alerta.mensaje}">Mensaje sin leer</strong>
+                                <span th:if="${alerta.leida}" th:text="${alerta.mensaje}">Mensaje leído</span>
+                            </td>
+                            <td th:text="${#temporals.format(alerta.fechaCreacion, 'dd/MM/yyyy HH:mm')}">09/12/2026 10:00</td>
+                            <td>
+                                <form th:if="${alerta.enlace != null or !alerta.leida}"
+                                      th:action="@{/alertas/{id}/abrir(id=${alerta.id})}"
+                                      method="post"
+                                      class="inline-form">
+                                    <button type="submit"
+                                            class="btn btn-secondary btn-sm" style="white-space: nowrap;"
+                                            th:text="${alerta.enlace != null ? 'Ver solicitud' : 'Marcar leída'}">Ver solicitud</button>
+                                </form>
+                                <span th:if="${alerta.enlace == null and alerta.leida}" class="muted">Leída</span>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

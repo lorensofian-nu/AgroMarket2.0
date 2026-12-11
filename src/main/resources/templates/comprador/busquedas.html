@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Busco un producto — Agromarket')}"></head>
+<body>
+    <header th:replace="~{fragments/layout :: header}"></header>
+
+    <main class="container page-content">
+        <section class="card" style="margin-bottom: 1.5rem;">
+            <h1>Busco un producto</h1>
+            <p class="muted">Cuéntanos qué necesitas y avisaremos a los productores que lo tienen disponible. Ellos verán tu nombre y tu correo para contactarte.</p>
+
+            <div th:if="${mensaje}" class="alert alert-success" th:text="${mensaje}"></div>
+            <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
+
+            <form th:action="@{/comprador/busquedas}" th:object="${busquedaForm}" method="post" class="form-stack">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="producto">Producto *</label>
+                        <input id="producto" th:field="*{producto}" type="text" maxlength="80" required placeholder="Ej. Papa">
+                        <span class="field-error" th:if="${#fields.hasErrors('producto')}" th:errors="*{producto}"></span>
+                    </div>
+                    <div class="form-group">
+                        <label for="cantidad">Cantidad *</label>
+                        <input id="cantidad" th:field="*{cantidad}" type="number" min="1" required>
+                        <span class="field-error" th:if="${#fields.hasErrors('cantidad')}" th:errors="*{cantidad}"></span>
+                    </div>
+                    <div class="form-group">
+                        <label for="unidad">Unidad *</label>
+                        <input id="unidad" th:field="*{unidad}" type="text" maxlength="40" required>
+                        <span class="field-error" th:if="${#fields.hasErrors('unidad')}" th:errors="*{unidad}"></span>
+                    </div>
+                    <div class="form-group">
+                        <label for="departamento">Departamento (opcional)</label>
+                        <input id="departamento" th:field="*{departamento}" type="text" maxlength="80" placeholder="Vacío: todo el país">
+                        <span class="field-error" th:if="${#fields.hasErrors('departamento')}" th:errors="*{departamento}"></span>
+                    </div>
+                </div>
+                <div>
+                    <button type="submit" class="btn btn-primary">Avisar a productores</button>
+                </div>
+            </form>
+        </section>
+
+        <section class="card">
+            <h2>Mis búsquedas</h2>
+
+            <div th:if="${#lists.isEmpty(busquedas)}" class="empty-state">
+                <p>Aún no has publicado búsquedas.</p>
+            </div>
+
+            <div th:if="${!#lists.isEmpty(busquedas)}" class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Producto</th>
+                            <th>Cantidad</th>
+                            <th>Departamento</th>
+                            <th>Productores avisados</th>
+                            <th>Estado</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="b : ${busquedas}">
+                            <td th:text="${b.producto}">Papa</td>
+                            <td th:text="${b.cantidad + ' ' + b.unidad}">300 kg</td>
+                            <td th:text="${b.departamento != null ? b.departamento : 'Todo el país'}">Boyacá</td>
+                            <td th:text="${b.productoresAvisados}">2</td>
+                            <td><span class="badge" th:text="${b.activa ? 'ACTIVA' : 'CERRADA'}">ACTIVA</span></td>
+                            <td>
+                                <form th:if="${b.activa}"
+                                      th:action="@{/comprador/busquedas/{id}/cerrar(id=${b.id})}"
+                                      method="post"
+                                      class="inline-form">
+                                    <button type="submit" class="btn btn-secondary btn-sm">Cerrar</button>
+                                </form>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

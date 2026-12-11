@@ -11,7 +11,10 @@
                     <h1>Mis solicitudes comerciales</h1>
                     <p class="muted">Consulta el estado de las solicitudes enviadas a los productores.</p>
                 </div>
-                <a class="btn btn-primary" th:href="@{/catalogo}">Explorar catálogo</a>
+                <div class="table-actions">
+                    <a class="btn btn-secondary" th:href="@{/comprador/busquedas}">Busco un producto</a>
+                    <a class="btn btn-primary" th:href="@{/catalogo}">Explorar catálogo</a>
+                </div>
             </div>
 
             <div th:if="${param.enviada}" class="alert alert-success">

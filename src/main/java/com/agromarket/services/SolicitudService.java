@@ -26,16 +26,19 @@ public class SolicitudService {
     private final ProductoRepository productoRepository;
     private final UsuarioRepository usuarioRepository;
     private final InventarioService inventarioService;
+    private final AlertaService alertaService;
 
     public SolicitudService(
             SolicitudRepository solicitudRepository,
             ProductoRepository productoRepository,
             UsuarioRepository usuarioRepository,
-            InventarioService inventarioService) {
+            InventarioService inventarioService,
+            AlertaService alertaService) {
         this.solicitudRepository = solicitudRepository;
         this.productoRepository = productoRepository;
         this.usuarioRepository = usuarioRepository;
         this.inventarioService = inventarioService;
+        this.alertaService = alertaService;
     }
 
     @Transactional
@@ -60,7 +63,9 @@ public class SolicitudService {
         solicitud.setPesoUnidadVentaGramos(producto.getPesoUnidadVentaGramos());
         solicitud.setMensaje(limpiarTexto(form.getMensaje()));
         solicitud.setEstado(EstadoSolicitud.PENDIENTE);
-        return solicitudRepository.save(solicitud);
+        Solicitud guardada = solicitudRepository.save(solicitud);
+        alertaService.avisarNuevaSolicitud(guardada);
+        return guardada;
     }
 
     @Transactional(readOnly = true)
@@ -120,6 +125,7 @@ public class SolicitudService {
 
         solicitud.setEstado(nuevoEstado);
         solicitud.setRespuestaProductor(limpiarTexto(respuestaProductor));
+        alertaService.avisarRespuesta(solicitud);
         return solicitudRepository.save(solicitud);
     }
 
@@ -133,6 +139,7 @@ public class SolicitudService {
             throw new IllegalArgumentException("Solo se pueden cancelar solicitudes en estado PENDIENTE.");
         }
         solicitud.setEstado(EstadoSolicitud.CANCELADA);
+        alertaService.avisarCancelacion(solicitud);
         return solicitudRepository.save(solicitud);
     }
 
