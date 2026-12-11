@@ -17,6 +17,8 @@ import com.agromarket.repositories.UsuarioRepository;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -82,6 +84,12 @@ public class AdminService {
         return usuarioRepository.buscarParaAdmin(filtro);
     }
 
+    @Transactional(readOnly = true)
+    public Page<Usuario> listarUsuarios(String busqueda, Pageable pageable) {
+        String filtro = (busqueda == null || busqueda.trim().isEmpty()) ? null : busqueda.trim();
+        return usuarioRepository.buscarParaAdmin(filtro, pageable);
+    }
+
     @Transactional
     public Usuario cambiarEstadoUsuario(Long usuarioId, boolean activar, String adminCorreo) {
         Usuario usuario = usuarioRepository.findById(usuarioId)
@@ -103,6 +111,11 @@ public class AdminService {
     @Transactional(readOnly = true)
     public List<Producto> listarProductos(EstadoProducto estado) {
         return productoRepository.listarParaAdmin(estado);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<Producto> listarProductos(EstadoProducto estado, Pageable pageable) {
+        return productoRepository.listarParaAdmin(estado, pageable);
     }
 
     @Transactional
@@ -138,7 +151,12 @@ public class AdminService {
     public Map<Long, Long> contarProductosPorCategoria() {
         Map<Long, Long> conteo = new LinkedHashMap<>();
         for (Categoria cat : listarCategorias()) {
-            conteo.put(cat.getId(), productoRepository.countByCategoriaId(cat.getId()));
+            conteo.put(cat.getId(), 0L);
+        }
+        for (Object[] fila : productoRepository.contarProductosAgrupadosPorCategoria()) {
+            Long categoriaId = (Long) fila[0];
+            Long total = (Long) fila[1];
+            conteo.put(categoriaId, total);
         }
         return conteo;
     }

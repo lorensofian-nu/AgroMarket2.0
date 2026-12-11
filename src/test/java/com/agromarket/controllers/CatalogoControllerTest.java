@@ -98,6 +98,25 @@ class CatalogoControllerTest {
         mockMvc.perform(get("/catalogo/" + pendiente.getId()))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/catalogo?noDisponible"));
+
+        mockMvc.perform(get("/catalogo").param("orden", "precio_asc"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("catalogo/index"));
+
+        mockMvc.perform(get("/catalogo").param("orden", "precio_desc"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("catalogo/index"));
+
+        mockMvc.perform(get("/productores/" + disponible.getProductor().getId()))
+                .andExpect(status().isOk())
+                .andExpect(view().name("productor/publico"))
+                .andExpect(content().string(containsString("Mateo Campo")))
+                .andExpect(content().string(containsString("Café Especial Huila")))
+                .andExpect(content().string(not(containsString("Producto Pendiente Oculto"))));
+
+        mockMvc.perform(get("/productores/999999"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/catalogo"));
     }
 
     private ProductoForm crearForm(String nombre, Long categoriaId, String depto, String municipio) {

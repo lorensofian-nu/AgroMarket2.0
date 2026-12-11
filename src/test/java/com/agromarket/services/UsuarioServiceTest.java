@@ -1,5 +1,6 @@
 package com.agromarket.services;
 
+import com.agromarket.dto.CambiarPasswordForm;
 import com.agromarket.dto.PerfilForm;
 import com.agromarket.dto.RegistroForm;
 import com.agromarket.entities.Rol;
@@ -77,6 +78,27 @@ class UsuarioServiceTest {
         assertEquals("Boyacá", actualizado.getDepartamento());
         assertEquals("Finca El Roble", actualizado.getPerfilProductor().getNombreFinca());
         assertEquals("Ventaquemada", actualizado.getPerfilProductor().getMunicipio());
+    }
+
+    @Test
+    void cambiaContrasenaValidandoActualYConfirmacion() {
+        usuarioService.registrar(crearRegistroValido("clave@agromarket.test", true, false));
+
+        CambiarPasswordForm incorrecta = new CambiarPasswordForm();
+        incorrecta.setPasswordActual("otraClave");
+        incorrecta.setNuevaPassword("nueva123");
+        incorrecta.setConfirmarPassword("nueva123");
+        assertThrows(IllegalArgumentException.class,
+                () -> usuarioService.cambiarPassword("clave@agromarket.test", incorrecta));
+
+        CambiarPasswordForm valida = new CambiarPasswordForm();
+        valida.setPasswordActual("clave123");
+        valida.setNuevaPassword("nueva123");
+        valida.setConfirmarPassword("nueva123");
+        usuarioService.cambiarPassword("clave@agromarket.test", valida);
+
+        Usuario actualizado = usuarioService.buscarPorCorreo("clave@agromarket.test");
+        assertTrue(passwordEncoder.matches("nueva123", actualizado.getPassword()));
     }
 
     private RegistroForm crearRegistroValido(String correo, boolean comprador, boolean productor) {
