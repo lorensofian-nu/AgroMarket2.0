@@ -26,16 +26,19 @@ public class SolicitudService {
     private final ProductoRepository productoRepository;
     private final UsuarioRepository usuarioRepository;
     private final InventarioService inventarioService;
+    private final CostosProduccionService costosProduccionService;
 
     public SolicitudService(
             SolicitudRepository solicitudRepository,
             ProductoRepository productoRepository,
             UsuarioRepository usuarioRepository,
-            InventarioService inventarioService) {
+            InventarioService inventarioService,
+            CostosProduccionService costosProduccionService) {
         this.solicitudRepository = solicitudRepository;
         this.productoRepository = productoRepository;
         this.usuarioRepository = usuarioRepository;
         this.inventarioService = inventarioService;
+        this.costosProduccionService = costosProduccionService;
     }
 
     @Transactional
@@ -58,6 +61,7 @@ public class SolicitudService {
         solicitud.setCantidadSolicitada(form.getCantidadSolicitada());
         solicitud.setUnidad(producto.getUnidadVenta());
         solicitud.setPesoUnidadVentaGramos(producto.getPesoUnidadVentaGramos());
+        solicitud.setPrecioUnitario(producto.getPrecio());
         solicitud.setMensaje(limpiarTexto(form.getMensaje()));
         solicitud.setEstado(EstadoSolicitud.PENDIENTE);
         return solicitudRepository.save(solicitud);
@@ -116,6 +120,7 @@ public class SolicitudService {
                     anterior,
                     "Solicitud aceptada #" + solicitud.getId(),
                     "SOLICITUD-" + solicitud.getId());
+            costosProduccionService.registrarVentaDesdeSolicitud(solicitud, producto);
         }
 
         solicitud.setEstado(nuevoEstado);

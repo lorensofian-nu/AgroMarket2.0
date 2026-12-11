@@ -36,6 +36,9 @@
                    th:href="@{/productor/inventario}"
                    th:classappend="${currentPath != null and currentPath.startsWith('/productor/inventario')} ? ' nav-active'">Inventario</a>
                 <a sec:authorize="hasRole('PRODUCTOR')"
+                   th:href="@{/productor/costos}"
+                   th:classappend="${currentPath != null and currentPath.startsWith('/productor/costos')} ? ' nav-active'">Costos</a>
+                <a sec:authorize="hasRole('PRODUCTOR')"
                    th:href="@{/productor/solicitudes}"
                    th:classappend="${currentPath != null and currentPath.startsWith('/productor/solicitudes')} ? ' nav-active'">Solicitudes recibidas</a>
                 <a sec:authorize="hasRole('ADMINISTRADOR')"
