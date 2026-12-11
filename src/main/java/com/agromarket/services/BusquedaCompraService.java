@@ -1,0 +1,134 @@
+package com.agromarket.services;
+
+import com.agromarket.dto.BusquedaCompraForm;
+import com.agromarket.entities.BusquedaCompra;
+import com.agromarket.entities.EstadoProducto;
+import com.agromarket.entities.Producto;
+import com.agromarket.entities.Usuario;
+import com.agromarket.repositories.BusquedaCompraRepository;
+import com.agromarket.repositories.ProductoRepository;
+import com.agromarket.repositories.UsuarioRepository;
+import java.text.Normalizer;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Publica lo que necesitan los compradores y lo convierte en oportunidades de venta para los productores.
+ */
+@Service
+public class BusquedaCompraService {
+
+    private static final int MAXIMO_ACTIVAS = 10;
+
+    private final BusquedaCompraRepository busquedaRepository;
+    private final ProductoRepository productoRepository;
+    private final UsuarioRepository usuarioRepository;
+    private final AlertaService alertaService;
+
+    public BusquedaCompraService(
+            BusquedaCompraRepository busquedaRepository,
+            ProductoRepository productoRepository,
+            UsuarioRepository usuarioRepository,
+            AlertaService alertaService) {
+        this.busquedaRepository = busquedaRepository;
+        this.productoRepository = productoRepository;
+        this.usuarioRepository = usuarioRepository;
+        this.alertaService = alertaService;
+    }
+
+    /**
+     * Guarda la búsqueda y avisa una sola vez a cada productor con un producto disponible que coincide.
+     */
+    @Transactional
+    public BusquedaCompra publicar(String correoComprador, BusquedaCompraForm form) {
+        Usuario comprador = buscarUsuario(correoComprador);
+        String producto = form.getProducto().trim();
+        if (palabras(producto).isEmpty()) {
+            throw new IllegalArgumentException("Escribe el nombre del producto que buscas.");
+        }
+        if (busquedaRepository.existsByCompradorIdAndActivaTrueAndProductoIgnoreCase(comprador.getId(), producto)) {
+            throw new IllegalArgumentException("Ya tienes una búsqueda activa de ese producto.");
+        }
+        if (busquedaRepository.countByCompradorIdAndActivaTrue(comprador.getId()) >= MAXIMO_ACTIVAS) {
+            throw new IllegalArgumentException(
+                    "Puedes tener máximo " + MAXIMO_ACTIVAS + " búsquedas activas. Cierra alguna para continuar.");
+        }
+
+        BusquedaCompra busqueda = new BusquedaCompra();
+        busqueda.setComprador(comprador);
+        busqueda.setProducto(producto);
+        busqueda.setCantidad(form.getCantidad());
+        busqueda.setUnidad(form.getUnidad().trim());
+        String departamento = form.getDepartamento();
+        busqueda.setDepartamento(departamento == null || departamento.isBlank() ? null : departamento.trim());
+
+        Collection<Producto> coincidencias = buscarCoincidencias(busqueda);
+        busqueda.setProductoresAvisados(coincidencias.size());
+        BusquedaCompra guardada = busquedaRepository.save(busqueda);
+        coincidencias.forEach(coincidencia -> alertaService.avisarOportunidad(guardada, coincidencia));
+        return guardada;
+    }
+
+    @Transactional(readOnly = true)
+    public List<BusquedaCompra> listar(String correoComprador) {
+        return busquedaRepository.findByCompradorIdOrderByIdDesc(buscarUsuario(correoComprador).getId());
+    }
+
+    @Transactional
+    public void cerrar(Long busquedaId, String correoComprador) {
+        BusquedaCompra busqueda = busquedaRepository
+                .findByIdAndCompradorId(busquedaId, buscarUsuario(correoComprador).getId())
+                .orElseThrow(() -> new IllegalArgumentException("Búsqueda no encontrada o sin permisos."));
+        busqueda.setActiva(false);
+    }
+
+    /** Devuelve un producto por productor: el más reciente que coincide. */
+    private Collection<Producto> buscarCoincidencias(BusquedaCompra busqueda) {
+        Map<Long, Producto> porProductor = new LinkedHashMap<>();
+        for (Producto producto : productoRepository.listarParaAdmin(EstadoProducto.DISPONIBLE)) {
+            Usuario productor = producto.getProductor();
+            if (productor.isActivo()
+                    && !productor.getId().equals(busqueda.getComprador().getId())
+                    && coincideNombre(busqueda.getProducto(), producto.getNombre())
+                    && coincideDepartamento(busqueda.getDepartamento(), producto.getDepartamento())) {
+                porProductor.putIfAbsent(productor.getId(), producto);
+            }
+        }
+        return porProductor.values();
+    }
+
+    /** Coincide cuando el nombre publicado contiene todas las palabras buscadas, sin importar tildes ni plurales. */
+    static boolean coincideNombre(String buscado, String publicado) {
+        Set<String> necesarias = palabras(buscado);
+        return !necesarias.isEmpty() && palabras(publicado).containsAll(necesarias);
+    }
+
+    private static boolean coincideDepartamento(String buscado, String publicado) {
+        return buscado == null || sinTildes(buscado).equals(sinTildes(publicado));
+    }
+
+    private static Set<String> palabras(String texto) {
+        return Arrays.stream(sinTildes(texto).split("[^a-z0-9]+"))
+                .filter(palabra -> palabra.length() > 2)
+                .map(palabra -> palabra.length() > 3 ? palabra.replaceFirst("(es|s|e)$", "") : palabra)
+                .collect(Collectors.toSet());
+    }
+
+    private static String sinTildes(String texto) {
+        return Normalizer.normalize(texto.trim().toLowerCase(Locale.ROOT), Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "");
+    }
+
+    private Usuario buscarUsuario(String correo) {
+        return usuarioRepository.findByCorreoIgnoreCase(correo)
+                .orElseThrow(() -> new IllegalArgumentException("Usuario no encontrado."));
+    }
+}

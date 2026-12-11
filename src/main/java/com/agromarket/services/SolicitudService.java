@@ -26,6 +26,7 @@ public class SolicitudService {
     private final ProductoRepository productoRepository;
     private final UsuarioRepository usuarioRepository;
     private final InventarioService inventarioService;
+    private final AlertaService alertaService;
     private final CostosProduccionService costosProduccionService;
 
     public SolicitudService(
@@ -33,11 +34,13 @@ public class SolicitudService {
             ProductoRepository productoRepository,
             UsuarioRepository usuarioRepository,
             InventarioService inventarioService,
+            AlertaService alertaService,
             CostosProduccionService costosProduccionService) {
         this.solicitudRepository = solicitudRepository;
         this.productoRepository = productoRepository;
         this.usuarioRepository = usuarioRepository;
         this.inventarioService = inventarioService;
+        this.alertaService = alertaService;
         this.costosProduccionService = costosProduccionService;
     }
 
@@ -68,7 +71,9 @@ public class SolicitudService {
         solicitud.setPrecioUnitario(producto.getPrecio());
         solicitud.setMensaje(limpiarTexto(form.getMensaje()));
         solicitud.setEstado(EstadoSolicitud.PENDIENTE);
-        return solicitudRepository.save(solicitud);
+        Solicitud guardada = solicitudRepository.save(solicitud);
+        alertaService.avisarNuevaSolicitud(guardada);
+        return guardada;
     }
 
     @Transactional(readOnly = true)
@@ -129,6 +134,7 @@ public class SolicitudService {
 
         solicitud.setEstado(nuevoEstado);
         solicitud.setRespuestaProductor(limpiarTexto(respuestaProductor));
+        alertaService.avisarRespuesta(solicitud);
         return solicitudRepository.save(solicitud);
     }
 
@@ -142,6 +148,7 @@ public class SolicitudService {
             throw new IllegalArgumentException("Solo se pueden cancelar solicitudes en estado PENDIENTE.");
         }
         solicitud.setEstado(EstadoSolicitud.CANCELADA);
+        alertaService.avisarCancelacion(solicitud);
         return solicitudRepository.save(solicitud);
     }
 

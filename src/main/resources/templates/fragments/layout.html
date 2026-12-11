@@ -48,6 +48,10 @@
                    th:href="@{/login}"
                    th:classappend="${currentPath == '/login'} ? ' nav-active'">Iniciar sesión</a>
                 <a sec:authorize="isAnonymous()" class="btn-nav" th:href="@{/registro}">Registrarse</a>
+                <a sec:authorize="hasAnyRole('COMPRADOR', 'PRODUCTOR')"
+                   th:href="@{/alertas}"
+                   th:classappend="${currentPath != null and currentPath.startsWith('/alertas')} ? ' nav-active'">Alertas
+                    <span th:if="${alertasSinLeer != null and alertasSinLeer > 0}" class="badge badge-danger" th:text="${alertasSinLeer}">1</span></a>
                 <a sec:authorize="isAuthenticated()"
                    th:href="@{/perfil}"
                    th:classappend="${currentPath != null and currentPath.startsWith('/perfil')} ? ' nav-active'">Mi perfil</a>
