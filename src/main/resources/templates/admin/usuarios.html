@@ -1,11 +1,6 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Usuarios Admin — Agromarket</title>
-    <link rel="stylesheet" th:href="@{/css/styles.css}">
-</head>
+<head th:replace="~{fragments/layout :: head('Usuarios Admin — Agromarket')}"></head>
 <body>
     <header th:replace="~{fragments/layout :: header}"></header>
 
@@ -64,6 +59,20 @@
                     </tbody>
                 </table>
             </div>
+
+            <nav th:if="${usuariosPage != null and usuariosPage.totalPages > 1}" class="pagination" aria-label="Paginación de usuarios">
+                <a th:if="${usuariosPage.hasPrevious()}"
+                   class="btn btn-secondary btn-sm"
+                   th:href="@{/admin/usuarios(page=${usuariosPage.number - 1}, q=${q})}">
+                    Anterior
+                </a>
+                <span class="muted" th:text="'Página ' + ${usuariosPage.number + 1} + ' de ' + ${usuariosPage.totalPages}">Página 1 de 1</span>
+                <a th:if="${usuariosPage.hasNext()}"
+                   class="btn btn-secondary btn-sm"
+                   th:href="@{/admin/usuarios(page=${usuariosPage.number + 1}, q=${q})}">
+                    Siguiente
+                </a>
+            </nav>
         </section>
     </main>
 

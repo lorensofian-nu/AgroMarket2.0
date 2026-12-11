@@ -1,11 +1,6 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mis solicitudes — Agromarket</title>
-    <link rel="stylesheet" th:href="@{/css/styles.css}">
-</head>
+<head th:replace="~{fragments/layout :: head('Mis solicitudes — Agromarket')}"></head>
 <body>
     <header th:replace="~{fragments/layout :: header}"></header>
 
@@ -49,7 +44,11 @@
                                 <a th:href="@{/catalogo/{id}(id=${sol.producto.id})}" th:text="${sol.producto.nombre}">Producto</a>
                             </td>
                             <td th:text="${sol.productor.nombre}">Productor</td>
-                            <td th:text="${sol.cantidadSolicitada + ' ' + sol.unidad}">10 kg</td>
+                            <td>
+                                <span th:text="${sol.cantidadSolicitada + ' ' + sol.unidad}">10 kg</span>
+                                <div class="muted" style="margin-bottom:0; font-size:0.82rem;" th:if="${sol.precioUnitario != null}"
+                                     th:text="${'$' + #numbers.formatDecimal(sol.precioUnitario, 0, 'POINT', 0, 'COMMA') + ' c/u · Total $' + #numbers.formatDecimal(sol.totalEstimado, 0, 'POINT', 0, 'COMMA') + ' COP'}">$3.200 c/u · Total $32.000 COP</div>
+                            </td>
                             <td th:text="${sol.mensaje != null ? sol.mensaje : '—'}">—</td>
                             <td><span class="badge" th:text="${sol.estado.name()}">PENDIENTE</span></td>
                             <td th:text="${sol.respuestaProductor != null ? sol.respuestaProductor : '—'}">—</td>

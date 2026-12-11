@@ -38,12 +38,15 @@ public class CatalogoController {
             @RequestParam(required = false) Long categoriaId,
             @RequestParam(required = false) String departamento,
             @RequestParam(required = false) String municipio,
+            @RequestParam(defaultValue = "recientes") String orden,
             @RequestParam(defaultValue = "0") int page,
             Model model) {
-        PageRequest pageable = PageRequest.of(
-                Math.max(page, 0),
-                TAMANO_PAGINA,
-                Sort.by(Sort.Direction.DESC, "fechaCreacion"));
+        Sort sort = switch (orden) {
+            case "precio_asc" -> Sort.by(Sort.Direction.ASC, "precio");
+            case "precio_desc" -> Sort.by(Sort.Direction.DESC, "precio");
+            default -> Sort.by(Sort.Direction.DESC, "fechaCreacion");
+        };
+        PageRequest pageable = PageRequest.of(Math.max(page, 0), TAMANO_PAGINA, sort);
 
         Page<Producto> productosPage = productoService.buscarCatalogo(
                 nombre, categoriaId, departamento, municipio, pageable);
@@ -54,6 +57,7 @@ public class CatalogoController {
         model.addAttribute("categoriaId", categoriaId);
         model.addAttribute("departamento", departamento);
         model.addAttribute("municipio", municipio);
+        model.addAttribute("orden", orden);
         return "catalogo/index";
     }
 

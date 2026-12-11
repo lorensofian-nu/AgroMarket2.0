@@ -2,9 +2,11 @@ package com.agromarket.repositories;
 
 import com.agromarket.entities.EstadoSolicitud;
 import com.agromarket.entities.Solicitud;
+import jakarta.persistence.LockModeType;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -31,9 +33,13 @@ public interface SolicitudRepository extends JpaRepository<Solicitud, Long> {
             """)
     List<Solicitud> findByProductorIdConDetalle(@Param("productorId") Long productorId);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Solicitud> findByIdAndProductorId(Long id, Long productorId);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Solicitud> findByIdAndCompradorId(Long id, Long compradorId);
+
+    boolean existsByProductoIdAndCompradorIdAndEstado(Long productoId, Long compradorId, EstadoSolicitud estado);
 
     long countByEstado(EstadoSolicitud estado);
 

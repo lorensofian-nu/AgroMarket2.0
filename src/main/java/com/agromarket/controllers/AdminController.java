@@ -3,9 +3,14 @@ package com.agromarket.controllers;
 import com.agromarket.dto.CategoriaForm;
 import com.agromarket.entities.Categoria;
 import com.agromarket.entities.EstadoProducto;
+import com.agromarket.entities.Producto;
+import com.agromarket.entities.Usuario;
 import com.agromarket.services.AdminService;
 import jakarta.validation.Valid;
 import java.security.Principal;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -23,6 +28,8 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @Controller
 @RequestMapping("/admin")
 public class AdminController {
+
+    private static final int TAMANO_PAGINA_ADMIN = 20;
 
     private final AdminService adminService;
 
@@ -44,10 +51,19 @@ public class AdminController {
     }
 
     @GetMapping("/usuarios")
-    public String usuarios(@RequestParam(required = false) String q, Model model) {
+    public String usuarios(
+            @RequestParam(required = false) String q,
+            @RequestParam(defaultValue = "0") int page,
+            Model model) {
+        PageRequest pageable = PageRequest.of(
+                Math.max(page, 0),
+                TAMANO_PAGINA_ADMIN,
+                Sort.by(Sort.Direction.DESC, "fechaRegistro"));
+        Page<Usuario> usuariosPage = adminService.listarUsuarios(q, pageable);
         model.addAttribute("modulo", "usuarios");
         model.addAttribute("q", q);
-        model.addAttribute("usuarios", adminService.listarUsuarios(q));
+        model.addAttribute("usuariosPage", usuariosPage);
+        model.addAttribute("usuarios", usuariosPage.getContent());
         return "admin/usuarios";
     }
 
@@ -67,11 +83,20 @@ public class AdminController {
     }
 
     @GetMapping("/productos")
-    public String productos(@RequestParam(required = false) EstadoProducto estado, Model model) {
+    public String productos(
+            @RequestParam(required = false) EstadoProducto estado,
+            @RequestParam(defaultValue = "0") int page,
+            Model model) {
+        PageRequest pageable = PageRequest.of(
+                Math.max(page, 0),
+                TAMANO_PAGINA_ADMIN,
+                Sort.by(Sort.Direction.DESC, "fechaCreacion"));
+        Page<Producto> productosPage = adminService.listarProductos(estado, pageable);
         model.addAttribute("modulo", "productos");
         model.addAttribute("estado", estado);
         model.addAttribute("estados", EstadoProducto.values());
-        model.addAttribute("productos", adminService.listarProductos(estado));
+        model.addAttribute("productosPage", productosPage);
+        model.addAttribute("productos", productosPage.getContent());
         return "admin/productos";
     }
 

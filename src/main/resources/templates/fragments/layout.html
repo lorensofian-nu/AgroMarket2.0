@@ -1,19 +1,56 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:fragment="head(pageTitle)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${pageTitle}">Agromarket</title>
+    <link rel="icon" type="image/png" th:href="@{/images/logo-agromarket.png}">
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
 <body>
     <header th:fragment="header" class="site-header">
         <div class="container header-inner">
-            <a class="brand" th:href="@{/}">Agromarket</a>
+            <a class="brand" th:href="@{/}">
+                <img th:src="@{/images/logo-agromarket.png}" alt="Logo Agromarket" class="brand-logo">
+                <span>Agromarket</span>
+            </a>
+            <button type="button"
+                    class="nav-toggle"
+                    aria-label="Abrir menú"
+                    aria-expanded="false"
+                    onclick="const nav=this.nextElementSibling; const open=nav.classList.toggle('nav-open'); this.setAttribute('aria-expanded', open);">
+                &#9776;
+            </button>
             <nav class="nav-links" aria-label="Navegación principal">
-                <a th:href="@{/}">Inicio</a>
-                <a th:href="@{/catalogo}">Catálogo</a>
-                <a sec:authorize="hasRole('COMPRADOR')" th:href="@{/comprador/solicitudes}">Mis solicitudes</a>
-                <a sec:authorize="hasRole('PRODUCTOR')" th:href="@{/productor/productos}">Mis productos</a>
-                <a sec:authorize="hasRole('PRODUCTOR')" th:href="@{/productor/solicitudes}">Solicitudes recibidas</a>
-                <a sec:authorize="hasRole('ADMINISTRADOR')" th:href="@{/admin/dashboard}">Administración</a>
-                <a sec:authorize="isAnonymous()" th:href="@{/login}">Iniciar sesión</a>
+                <a th:href="@{/}"
+                   th:classappend="${currentPath == '/'} ? ' nav-active'">Inicio</a>
+                <a th:href="@{/catalogo}"
+                   th:classappend="${currentPath != null and (currentPath.startsWith('/catalogo') or currentPath.startsWith('/productores'))} ? ' nav-active'">Catálogo</a>
+                <a sec:authorize="hasRole('COMPRADOR')"
+                   th:href="@{/comprador/solicitudes}"
+                   th:classappend="${currentPath != null and currentPath.startsWith('/comprador/solicitudes')} ? ' nav-active'">Mis solicitudes</a>
+                <a sec:authorize="hasRole('PRODUCTOR')"
+                   th:href="@{/productor/productos}"
+                   th:classappend="${currentPath != null and currentPath.startsWith('/productor/productos')} ? ' nav-active'">Mis productos</a>
+                <a sec:authorize="hasRole('PRODUCTOR')"
+                   th:href="@{/productor/inventario}"
+                   th:classappend="${currentPath != null and currentPath.startsWith('/productor/inventario')} ? ' nav-active'">Inventario</a>
+                <a sec:authorize="hasRole('PRODUCTOR')"
+                   th:href="@{/productor/costos}"
+                   th:classappend="${currentPath != null and currentPath.startsWith('/productor/costos')} ? ' nav-active'">Costos</a>
+                <a sec:authorize="hasRole('PRODUCTOR')"
+                   th:href="@{/productor/solicitudes}"
+                   th:classappend="${currentPath != null and currentPath.startsWith('/productor/solicitudes')} ? ' nav-active'">Solicitudes recibidas</a>
+                <a sec:authorize="hasRole('ADMINISTRADOR')"
+                   th:href="@{/admin/dashboard}"
+                   th:classappend="${currentPath != null and currentPath.startsWith('/admin')} ? ' nav-active'">Administración</a>
+                <a sec:authorize="isAnonymous()"
+                   th:href="@{/login}"
+                   th:classappend="${currentPath == '/login'} ? ' nav-active'">Iniciar sesión</a>
                 <a sec:authorize="isAnonymous()" class="btn-nav" th:href="@{/registro}">Registrarse</a>
-                <a sec:authorize="isAuthenticated()" th:href="@{/perfil}">Mi perfil</a>
+                <a sec:authorize="isAuthenticated()"
+                   th:href="@{/perfil}"
+                   th:classappend="${currentPath != null and currentPath.startsWith('/perfil')} ? ' nav-active'">Mi perfil</a>
                 <form sec:authorize="isAuthenticated()" th:action="@{/logout}" method="post" class="inline-form">
                     <button type="submit" class="btn-nav-outline">Cerrar sesión</button>
                 </form>
@@ -22,8 +59,37 @@
     </header>
 
     <footer th:fragment="footer" class="site-footer">
-        <div class="container">
-            <small>Agromarket &mdash; MVP</small>
+        <div class="container footer-grid">
+            <div class="footer-brand">
+                <a class="footer-logo-link" th:href="@{/}">
+                    <img th:src="@{/images/logo-agromarket.png}" alt="Logo Agromarket" class="footer-logo">
+                    <span>Agromarket</span>
+                </a>
+                <p class="footer-tagline">Del campo a tu negocio, sin intermediarios.</p>
+            </div>
+            <div class="footer-col">
+                <h3>Explorar</h3>
+                <ul>
+                    <li><a th:href="@{/}">Inicio</a></li>
+                    <li><a th:href="@{/catalogo}">Catálogo agrícola</a></li>
+                    <li sec:authorize="isAnonymous()"><a th:href="@{/registro}">Crear cuenta</a></li>
+                    <li sec:authorize="isAnonymous()"><a th:href="@{/login}">Iniciar sesión</a></li>
+                </ul>
+            </div>
+            <div class="footer-col">
+                <h3>Plataforma</h3>
+                <ul>
+                    <li>Productores verificados</li>
+                    <li>Control de inventario agrícola</li>
+                    <li>Solicitudes comerciales directas</li>
+                    <li>Cobertura en Colombia</li>
+                </ul>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <div class="container">
+                <small>&copy; 2026 Agromarket &mdash; Comercialización agrícola directa</small>
+            </div>
         </div>
     </footer>
 </body>

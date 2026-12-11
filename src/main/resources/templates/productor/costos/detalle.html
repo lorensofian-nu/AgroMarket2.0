@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Detalle del ciclo — Agromarket')}"></head>
+<body>
+    <header th:replace="~{fragments/layout :: header}"></header>
+
+    <main class="container page-content inventory-layout inventory-stack">
+        <div th:if="${mensaje}" class="alert alert-success" th:text="${mensaje}"></div>
+        <div th:if="${errorCostos}" class="alert alert-error" th:text="${errorCostos}"></div>
+
+        <section class="card">
+            <div class="profile-header">
+                <div>
+                    <h1 th:text="${ciclo.nombre}">Ciclo de cosecha</h1>
+                    <p th:text="${ciclo.producto.nombre}">Producto</p>
+                    <p class="stock-detail">
+                        Inicio <time th:datetime="${ciclo.fechaInicio}" th:text="${#temporals.format(ciclo.fechaInicio, 'dd/MM/yyyy')}">01/12/2026</time>
+                        <span th:if="${ciclo.fechaCierre != null}">
+                            · Cierre <time th:datetime="${ciclo.fechaCierre}" th:text="${#temporals.format(ciclo.fechaCierre, 'dd/MM/yyyy')}">15/12/2026</time>
+                        </span>
+                    </p>
+                    <span class="badge" th:classappend="${ciclo.cerrado} ? 'badge-info'"
+                          th:text="${ciclo.estado.etiqueta}">Activo</span>
+                </div>
+                <div class="table-actions">
+                    <a class="btn btn-secondary" th:href="@{/productor/costos}">Volver a costos</a>
+                    <form th:unless="${ciclo.cerrado}" th:action="@{/productor/costos/{id}/cerrar(id=${ciclo.id})}"
+                          method="post" class="inline-form"
+                          data-confirmar="Al cerrar el ciclo ya no podrás registrar ni eliminar costos, ventas o cosecha. ¿Deseas continuar?">
+                        <button type="submit" class="btn btn-secondary">Cerrar ciclo</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <span class="stat-label">Inversión</span>
+                    <strong class="stat-value"
+                            th:text="${indicadores.totalInversion == null ? '—' : '$' + #numbers.formatDecimal(indicadores.totalInversion, 0, 'POINT', 0, 'COMMA') + ' COP'}">—</strong>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Gastos de producción</span>
+                    <strong class="stat-value"
+                            th:text="${indicadores.totalGastos == null ? '—' : '$' + #numbers.formatDecimal(indicadores.totalGastos, 0, 'POINT', 0, 'COMMA') + ' COP'}">—</strong>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Costo total</span>
+                    <strong class="stat-value"
+                            th:text="${indicadores.costoTotal == null ? '—' : '$' + #numbers.formatDecimal(indicadores.costoTotal, 0, 'POINT', 0, 'COMMA') + ' COP'}">—</strong>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Kg cosechados</span>
+                    <strong class="stat-value"
+                            th:text="${indicadores.kgCosechados == null ? '—' : #strings.replace(indicadores.kgCosechados.stripTrailingZeros().toPlainString(), '.', ',') + ' kg'}">—</strong>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Costo por kg</span>
+                    <strong class="stat-value"
+                            th:text="${indicadores.costoPorKg == null ? '—' : '$' + #numbers.formatDecimal(indicadores.costoPorKg, 0, 'POINT', 0, 'COMMA') + ' COP'}">—</strong>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Ingresos</span>
+                    <strong class="stat-value"
+                            th:text="${indicadores.ingresos == null ? '—' : '$' + #numbers.formatDecimal(indicadores.ingresos, 0, 'POINT', 0, 'COMMA') + ' COP'}">—</strong>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Ganancia</span>
+                    <strong class="stat-value"
+                            th:classappend="${indicadores.ganancia == null or indicadores.ganancia == 0 ? '' : (indicadores.ganancia > 0 ? 'costos-ganancia-positiva' : 'costos-ganancia-negativa')}"
+                            th:text="${indicadores.ganancia == null ? '—' : (indicadores.ganancia < 0 ? '-$' : '$') + #numbers.formatDecimal(indicadores.ganancia.abs(), 0, 'POINT', 0, 'COMMA') + ' COP'}">—</strong>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Rentabilidad</span>
+                    <strong class="stat-value"
+                            th:text="${indicadores.rentabilidadPorcentaje == null ? '—' : #numbers.formatDecimal(indicadores.rentabilidadPorcentaje, 1, 'POINT', 1, 'COMMA') + ' %'}">—</strong>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Margen</span>
+                    <strong class="stat-value"
+                            th:text="${indicadores.margenPorcentaje == null ? '—' : #numbers.formatDecimal(indicadores.margenPorcentaje, 1, 'POINT', 1, 'COMMA') + ' %'}">—</strong>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Precio promedio por kg</span>
+                    <strong class="stat-value"
+                            th:text="${indicadores.precioPromedioKg == null ? '—' : '$' + #numbers.formatDecimal(indicadores.precioPromedioKg, 0, 'POINT', 0, 'COMMA') + ' COP'}">—</strong>
+                </div>
+            </div>
+        </section>
+
+        <section th:unless="${ciclo.cerrado}" class="card">
+            <div class="profile-header"><h2>Actualizar cosecha</h2></div>
+            <form th:action="@{/productor/costos/{id}/cosecha(id=${ciclo.id})}" method="post" class="form-stack">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="kgCosechados">Total cosechado (kg)</label>
+                        <input type="number" id="kgCosechados" name="kgCosechados" min="0" step="0.001" required
+                               th:value="${ciclo.kgCosechados.stripTrailingZeros().toPlainString()}">
+                    </div>
+                </div>
+                <div><button type="submit" class="btn btn-primary">Guardar cosecha</button></div>
+            </form>
+        </section>
+
+        <section th:unless="${ciclo.cerrado}" class="card">
+            <div class="profile-header"><h2>Registrar inversión o gasto</h2></div>
+            <form th:action="@{/productor/costos/{id}/costos(id=${ciclo.id})}" th:object="${costoForm}"
+                  method="post" class="form-stack">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="tipo">Tipo *</label>
+                        <select id="tipo" th:field="*{tipo}" required>
+                            <option th:each="tipoCosto : ${tiposCosto}" th:value="${tipoCosto}" th:text="${tipoCosto.etiqueta}">Gasto de producción</option>
+                        </select>
+                        <span class="field-error" th:if="${#fields.hasErrors('tipo')}" th:errors="*{tipo}"></span>
+                    </div>
+                    <div class="form-group">
+                        <label for="categoria">Categoría *</label>
+                        <select id="categoria" th:field="*{categoria}" required>
+                            <option value="">Selecciona una categoría</option>
+                            <option th:each="categoriaCosto : ${categoriasCosto}"
+                                    th:value="${categoriaCosto}" th:text="${categoriaCosto.etiqueta}">Semillas y plántulas</option>
+                        </select>
+                        <span class="field-error" th:if="${#fields.hasErrors('categoria')}" th:errors="*{categoria}"></span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="descripcion">Descripción *</label>
+                    <input type="text" id="descripcion" th:field="*{descripcion}" maxlength="150" required>
+                    <span class="field-error" th:if="${#fields.hasErrors('descripcion')}" th:errors="*{descripcion}"></span>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="monto">Monto (COP) *</label>
+                        <input type="number" id="monto" th:field="*{monto}" min="0.01" step="0.01" required>
+                        <span class="field-error" th:if="${#fields.hasErrors('monto')}" th:errors="*{monto}"></span>
+                    </div>
+                    <div class="form-group">
+                        <label for="fecha-costo">Fecha *</label>
+                        <input type="date" id="fecha-costo" th:field="*{fecha}" required>
+                        <span class="field-error" th:if="${#fields.hasErrors('fecha')}" th:errors="*{fecha}"></span>
+                    </div>
+                </div>
+                <div><button type="submit" class="btn btn-primary">Registrar costo</button></div>
+            </form>
+        </section>
+
+        <section class="card" aria-labelledby="titulo-costos">
+            <div class="profile-header"><h2 id="titulo-costos">Inversiones y gastos</h2></div>
+            <div th:if="${#lists.isEmpty(costos)}" class="empty-state"><p>Aún no hay costos registrados.</p></div>
+            <div th:unless="${#lists.isEmpty(costos)}" class="table-responsive"
+                 role="region" aria-labelledby="titulo-costos" tabindex="0">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Fecha</th>
+                            <th scope="col">Tipo</th>
+                            <th scope="col">Categoría</th>
+                            <th scope="col">Descripción</th>
+                            <th scope="col">Monto</th>
+                            <th scope="col" th:unless="${ciclo.cerrado}">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="costo : ${costos}">
+                            <td th:text="${#temporals.format(costo.fecha, 'dd/MM/yyyy')}">01/12/2026</td>
+                            <td><span class="badge" th:text="${costo.tipo.etiqueta}">Inversión</span></td>
+                            <td th:text="${costo.categoria.etiqueta}">Terreno y adecuación</td>
+                            <td th:text="${costo.descripcion}">Preparación del terreno</td>
+                            <td th:text="${'$' + #numbers.formatDecimal(costo.monto, 0, 'POINT', 0, 'COMMA') + ' COP'}">$1.750 COP</td>
+                            <td th:unless="${ciclo.cerrado}">
+                                <form th:action="@{/productor/costos/{id}/costos/{costoId}/eliminar(id=${ciclo.id}, costoId=${costo.id})}"
+                                      method="post" class="inline-form">
+                                    <button type="submit" class="btn btn-secondary btn-sm"
+                                            th:attr="aria-label=${'Eliminar el costo ' + costo.descripcion}">Eliminar</button>
+                                </form>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="card" aria-labelledby="titulo-desglose">
+            <div class="profile-header"><h2 id="titulo-desglose">Desglose por categoría</h2></div>
+            <div th:if="${#lists.isEmpty(desgloseCostos)}" class="empty-state"><p>Aún no hay costos para desglosar.</p></div>
+            <div th:unless="${#lists.isEmpty(desgloseCostos)}" class="table-responsive"
+                 role="region" aria-labelledby="titulo-desglose" tabindex="0">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Categoría</th>
+                            <th scope="col">Monto</th>
+                            <th scope="col">Participación en el costo</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="desglose : ${desgloseCostos}">
+                            <td th:text="${desglose.categoria.etiqueta}">Semillas y plántulas</td>
+                            <td th:text="${'$' + #numbers.formatDecimal(desglose.monto, 0, 'POINT', 0, 'COMMA') + ' COP'}">$1.750 COP</td>
+                            <td>
+                                <meter class="costos-barra" min="0" max="100" th:value="${desglose.porcentaje}" aria-hidden="true"></meter>
+                                <span th:text="${#numbers.formatDecimal(desglose.porcentaje, 1, 'POINT', 1, 'COMMA') + ' %'}">25,0 %</span>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section th:unless="${ciclo.cerrado}" class="card">
+            <div class="profile-header"><h2>Registrar venta</h2></div>
+            <form id="form-venta" th:action="@{/productor/costos/{id}/ventas(id=${ciclo.id})}" th:object="${ventaForm}"
+                  method="post" class="form-stack">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="kgVendidos">Cantidad vendida (kg) *</label>
+                        <input type="number" id="kgVendidos" th:field="*{kgVendidos}" min="0.001" step="0.001" required>
+                        <span class="field-error" th:if="${#fields.hasErrors('kgVendidos')}" th:errors="*{kgVendidos}"></span>
+                    </div>
+                    <div class="form-group">
+                        <label for="precioPorKg">Precio por kg (COP) *</label>
+                        <input type="number" id="precioPorKg" th:field="*{precioPorKg}" min="0.01" step="0.01" required>
+                        <span class="field-error" th:if="${#fields.hasErrors('precioPorKg')}" th:errors="*{precioPorKg}"></span>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="comprador">Comprador (opcional)</label>
+                        <input type="text" id="comprador" th:field="*{comprador}" maxlength="120">
+                        <span class="field-error" th:if="${#fields.hasErrors('comprador')}" th:errors="*{comprador}"></span>
+                    </div>
+                    <div class="form-group">
+                        <label for="fecha-venta">Fecha *</label>
+                        <input type="date" id="fecha-venta" th:field="*{fecha}" required>
+                        <span class="field-error" th:if="${#fields.hasErrors('fecha')}" th:errors="*{fecha}"></span>
+                    </div>
+                </div>
+                <p class="stock-detail" id="vista-previa-venta" hidden>
+                    Total estimado <output id="total-venta" for="kgVendidos precioPorKg">—</output>
+                </p>
+                <div><button type="submit" class="btn btn-primary">Registrar venta</button></div>
+            </form>
+        </section>
+
+        <section class="card" aria-labelledby="titulo-ventas">
+            <div class="profile-header">
+                <div>
+                    <h2 id="titulo-ventas">Ventas</h2>
+                    <p class="stock-detail">Las ventas por solicitudes aceptadas se agregan automáticamente al ciclo activo del producto.</p>
+                </div>
+            </div>
+            <div th:if="${#lists.isEmpty(ventas)}" class="empty-state"><p>Aún no hay ventas registradas.</p></div>
+            <div th:unless="${#lists.isEmpty(ventas)}" class="table-responsive"
+                 role="region" aria-labelledby="titulo-ventas" tabindex="0">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Fecha</th>
+                            <th scope="col">Origen</th>
+                            <th scope="col">Comprador</th>
+                            <th scope="col">Kg vendidos</th>
+                            <th scope="col">Precio por kg</th>
+                            <th scope="col">Total</th>
+                            <th scope="col" th:unless="${ciclo.cerrado}">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="venta : ${ventas}">
+                            <td th:text="${#temporals.format(venta.fecha, 'dd/MM/yyyy')}">01/12/2026</td>
+                            <td><span class="badge" th:text="${venta.origen.etiqueta}">Manual</span></td>
+                            <td th:text="${#strings.isEmpty(venta.comprador) ? '—' : venta.comprador}">—</td>
+                            <td th:text="${venta.kgVendidos == null ? '—' : #strings.replace(venta.kgVendidos.stripTrailingZeros().toPlainString(), '.', ',') + ' kg'}">—</td>
+                            <td th:text="${venta.precioPorKg == null ? '—' : '$' + #numbers.formatDecimal(venta.precioPorKg, 0, 'POINT', 0, 'COMMA') + ' COP'}">—</td>
+                            <td th:text="${'$' + #numbers.formatDecimal(venta.montoTotal, 0, 'POINT', 0, 'COMMA') + ' COP'}">$1.750 COP</td>
+                            <td th:unless="${ciclo.cerrado}">
+                                <form th:if="${venta.origen.name() == 'MANUAL'}"
+                                      th:action="@{/productor/costos/{id}/ventas/{ventaId}/eliminar(id=${ciclo.id}, ventaId=${venta.id})}"
+                                      method="post" class="inline-form">
+                                    <button type="submit" class="btn btn-secondary btn-sm">Eliminar</button>
+                                </form>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+    <script th:unless="${ciclo.cerrado}" th:src="@{/js/costos.js}" defer></script>
+</body>
+</html>

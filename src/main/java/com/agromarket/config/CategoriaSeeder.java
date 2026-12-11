@@ -4,12 +4,14 @@ import com.agromarket.entities.Categoria;
 import com.agromarket.repositories.CategoriaRepository;
 import java.util.List;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 /**
  * Carga inicial de categorías agrícolas básicas cuando la tabla está vacía.
  */
 @Component
+@Order(1)
 public class CategoriaSeeder implements CommandLineRunner {
 
     private final CategoriaRepository categoriaRepository;

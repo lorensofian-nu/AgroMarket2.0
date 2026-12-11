@@ -1,5 +1,6 @@
 package com.agromarket.controllers;
 
+import com.agromarket.dto.CambiarPasswordForm;
 import com.agromarket.dto.PerfilForm;
 import com.agromarket.entities.Usuario;
 import com.agromarket.services.UsuarioService;
@@ -12,6 +13,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /**
  * Controlador para consultar y editar el perfil del usuario autenticado.
@@ -31,6 +33,9 @@ public class PerfilController {
         Usuario usuario = usuarioService.buscarPorCorreo(principal.getName());
         model.addAttribute("usuario", usuario);
         model.addAttribute("perfilForm", usuarioService.cargarPerfilForm(usuario));
+        if (!model.containsAttribute("cambiarPasswordForm")) {
+            model.addAttribute("cambiarPasswordForm", new CambiarPasswordForm());
+        }
         return "perfil/index";
     }
 
@@ -43,10 +48,37 @@ public class PerfilController {
         Usuario usuario = usuarioService.buscarPorCorreo(principal.getName());
         if (bindingResult.hasErrors()) {
             model.addAttribute("usuario", usuario);
+            model.addAttribute("cambiarPasswordForm", new CambiarPasswordForm());
             return "perfil/index";
         }
 
         usuarioService.actualizarPerfil(principal.getName(), form);
         return "redirect:/perfil?actualizado";
+    }
+
+    @PostMapping("/password")
+    public String cambiarPassword(
+            @Valid @ModelAttribute("cambiarPasswordForm") CambiarPasswordForm form,
+            BindingResult bindingResult,
+            Principal principal,
+            Model model,
+            RedirectAttributes redirectAttributes) {
+        Usuario usuario = usuarioService.buscarPorCorreo(principal.getName());
+        if (bindingResult.hasErrors()) {
+            model.addAttribute("usuario", usuario);
+            model.addAttribute("perfilForm", usuarioService.cargarPerfilForm(usuario));
+            return "perfil/index";
+        }
+
+        try {
+            usuarioService.cambiarPassword(principal.getName(), form);
+            redirectAttributes.addFlashAttribute("mensajePassword", "Tu contraseña se actualizó correctamente.");
+            return "redirect:/perfil";
+        } catch (IllegalArgumentException ex) {
+            model.addAttribute("usuario", usuario);
+            model.addAttribute("perfilForm", usuarioService.cargarPerfilForm(usuario));
+            model.addAttribute("errorPassword", ex.getMessage());
+            return "perfil/index";
+        }
     }
 }

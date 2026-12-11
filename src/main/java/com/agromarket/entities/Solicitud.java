@@ -12,6 +12,8 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
@@ -44,6 +46,13 @@ public class Solicitud {
     @Column(nullable = false, length = 40)
     private String unidad;
 
+    @Column(name = "peso_unidad_venta_gramos")
+    private Integer pesoUnidadVentaGramos;
+
+    /** Precio por unidad de venta publicado cuando el comprador hizo la solicitud; null en solicitudes antiguas. */
+    @Column(name = "precio_unitario", precision = 12, scale = 2)
+    private BigDecimal precioUnitario;
+
     @Column(length = 500)
     private String mensaje;
 
@@ -62,6 +71,20 @@ public class Solicitud {
         if (fechaCreacion == null) {
             fechaCreacion = LocalDateTime.now();
         }
+    }
+
+    public BigDecimal getPrecioUnitario() {
+        return precioUnitario;
+    }
+
+    public void setPrecioUnitario(BigDecimal precioUnitario) {
+        this.precioUnitario = precioUnitario;
+    }
+
+    /** Valor del pedido al precio acordado al solicitar; null si la solicitud no tiene precio guardado. */
+    @Transient
+    public BigDecimal getTotalEstimado() {
+        return precioUnitario == null ? null : precioUnitario.multiply(BigDecimal.valueOf(cantidadSolicitada));
     }
 
     public Long getId() {
@@ -110,6 +133,14 @@ public class Solicitud {
 
     public void setUnidad(String unidad) {
         this.unidad = unidad;
+    }
+
+    public Integer getPesoUnidadVentaGramos() {
+        return pesoUnidadVentaGramos;
+    }
+
+    public void setPesoUnidadVentaGramos(Integer pesoUnidadVentaGramos) {
+        this.pesoUnidadVentaGramos = pesoUnidadVentaGramos;
     }
 
     public String getMensaje() {
