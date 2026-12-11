@@ -8,6 +8,7 @@ import com.agromarket.entities.Categoria;
 import com.agromarket.entities.Producto;
 import com.agromarket.entities.TipoMovimientoInventario;
 import com.agromarket.repositories.CategoriaRepository;
+import com.agromarket.repositories.ProductoRepository;
 import com.agromarket.repositories.UsuarioRepository;
 import com.agromarket.services.InventarioService;
 import com.agromarket.services.ProductoService;
@@ -17,13 +18,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.context.annotation.Profile;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 /**
- * Crea una cuenta de productor de prueba y productos iniciales para visualizar el módulo de inventario.
+ * Carga datos de demostración en perfil dev (usuarios, productos y movimientos iniciales de inventario).
  */
 @Component
+@Profile("dev")
 @Order(2)
 public class DemoSeeder implements CommandLineRunner {
 
@@ -31,6 +34,7 @@ public class DemoSeeder implements CommandLineRunner {
     public static final String DEMO_PASSWORD = "demo123";
 
     private final UsuarioRepository usuarioRepository;
+    private final ProductoRepository productoRepository;
     private final CategoriaRepository categoriaRepository;
     private final UsuarioService usuarioService;
     private final ProductoService productoService;
@@ -38,11 +42,13 @@ public class DemoSeeder implements CommandLineRunner {
 
     public DemoSeeder(
             UsuarioRepository usuarioRepository,
+            ProductoRepository productoRepository,
             CategoriaRepository categoriaRepository,
             UsuarioService usuarioService,
             ProductoService productoService,
             InventarioService inventarioService) {
         this.usuarioRepository = usuarioRepository;
+        this.productoRepository = productoRepository;
         this.categoriaRepository = categoriaRepository;
         this.usuarioService = usuarioService;
         this.productoService = productoService;
@@ -51,16 +57,84 @@ public class DemoSeeder implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        if (usuarioRepository.existsByCorreoIgnoreCase(PRODUCTOR_DEMO_CORREO)) {
-            return;
-        }
-
-        registrarProductorDemo();
-
         Map<String, Categoria> categoriasPorNombre = categoriaRepository.findAllByOrderByNombreAsc().stream()
                 .collect(Collectors.toMap(Categoria::getNombre, c -> c, (a, b) -> a));
 
-        Producto papa = crearProductoDemo(
+        if (productoRepository.count() == 0
+                && !usuarioRepository.existsByCorreoIgnoreCase("maria.campo@agromarket.demo")) {
+            seedCatalogoDemo(categoriasPorNombre);
+        }
+
+        if (!usuarioRepository.existsByCorreoIgnoreCase(PRODUCTOR_DEMO_CORREO)) {
+            seedInventarioDemo(categoriasPorNombre);
+        }
+    }
+
+    private void seedCatalogoDemo(Map<String, Categoria> categoriasPorNombre) {
+        registrarUsuario("María del Campo", "maria.campo@agromarket.demo", DEMO_PASSWORD,
+                "3104567890", "Cundinamarca", "Fusagasugá", false, true);
+        actualizarFinca("maria.campo@agromarket.demo", "María del Campo", "3104567890",
+                "Cundinamarca", "Fusagasugá", "Finca El Roble",
+                "Producción familiar de café especial, hortalizas y frutales en clima templado.");
+
+        registrarUsuario("Carlos Andes", "carlos.andes@agromarket.demo", DEMO_PASSWORD,
+                "3149876543", "Antioquia", "Sonsón", false, true);
+        actualizarFinca("carlos.andes@agromarket.demo", "Carlos Andes", "3149876543",
+                "Antioquia", "Sonsón", "Hacienda Tierra Fría",
+                "Cultivos de aguacate Hass, tubérculos de altura y granos seleccionados.");
+
+        registrarUsuario("Tienda La Cosecha", "comprador@agromarket.demo", DEMO_PASSWORD,
+                "3201112233", "Bogotá D.C.", "Bogotá", true, false);
+
+        crearProductoDemo("maria.campo@agromarket.demo", categoriasPorNombre.get("Café y cacao"),
+                "Café pergamino especial",
+                "Café arábica lavado de altura, secado al sol con notas dulces y achocolatadas.",
+                "14200", "kg", 1200, null, "Cundinamarca", "Fusagasugá");
+
+        crearProductoDemo("carlos.andes@agromarket.demo", categoriasPorNombre.get("Frutas"),
+                "Aguacate Hass de exportación",
+                "Aguacate Hass recién cosechado, calibre parejo ideal para comercios y restaurantes.",
+                "6300", "kg", 450, null, "Antioquia", "Sonsón");
+
+        crearProductoDemo("carlos.andes@agromarket.demo", categoriasPorNombre.get("Tubérculos y raíces"),
+                "Papa pastusa seleccionada",
+                "Papa pastusa lavada y clasificada directamente desde cultivos del altiplano.",
+                "1750", "kg", 3000, null, "Boyacá", "Ventaquemada");
+
+        crearProductoDemo("maria.campo@agromarket.demo", categoriasPorNombre.get("Verduras y hortalizas"),
+                "Zanahoria orgánica fresca",
+                "Zanahoria dulce cultivada sin agroquímicos sintéticos, cosecha semanal.",
+                "1600", "kg", 700, null, "Cundinamarca", "Chipaque");
+
+        crearProductoDemo("maria.campo@agromarket.demo", categoriasPorNombre.get("Café y cacao"),
+                "Cacao en grano fermentado",
+                "Cacao fino de aroma con fermentación controlada de 6 días.",
+                "11500", "kg", 600, null, "Santander", "San Vicente de Chucurí");
+
+        crearProductoDemo("carlos.andes@agromarket.demo", categoriasPorNombre.get("Granos y cereales"),
+                "Fríjol cargamanto rojo",
+                "Grano limpio, seco y seleccionado de cosecha reciente.",
+                "8400", "kg", 500, null, "Antioquia", "El Carmen de Viboral");
+
+        crearProductoDemo("maria.campo@agromarket.demo", categoriasPorNombre.get("Frutas"),
+                "Banano criollo de urabá",
+                "Racimos frescos seleccionados para distribución mayorista y fruvers.",
+                "1900", "kg", 2200, null, "Antioquia", "Apartadó");
+
+        crearProductoDemo("carlos.andes@agromarket.demo", categoriasPorNombre.get("Lácteos y derivados"),
+                "Queso campesino artesanal",
+                "Queso fresco prensado elaborado diariamente con leche entera de pastoreo.",
+                "12800", "kg", 120, null, "Boyacá", "Paipa");
+    }
+
+    private void seedInventarioDemo(Map<String, Categoria> categoriasPorNombre) {
+        registrarUsuario("Carlos Méndez (Demo)", PRODUCTOR_DEMO_CORREO, DEMO_PASSWORD,
+                "3104567890", "Boyacá", "Tunja", false, true);
+        actualizarFinca(PRODUCTOR_DEMO_CORREO, "Carlos Méndez (Demo)", "3104567890",
+                "Boyacá", "Tunja", "Finca El Roble",
+                "Producción agrícola familiar con control directo de inventario.");
+
+        Producto papa = crearProductoDemo(PRODUCTOR_DEMO_CORREO,
                 categoriasPorNombre.get("Tubérculos y raíces"),
                 "Papa pastusa seleccionada",
                 "Papa pastusa lavada y clasificada directamente desde cultivos del altiplano.",
@@ -74,13 +148,13 @@ public class DemoSeeder implements CommandLineRunner {
             inventarioService.registrarMovimiento(PRODUCTOR_DEMO_CORREO, salida);
         }
 
-        crearProductoDemo(
+        crearProductoDemo(PRODUCTOR_DEMO_CORREO,
                 categoriasPorNombre.get("Frutas"),
                 "Aguacate Hass de exportación",
                 "Aguacate Hass recién cosechado, calibre parejo ideal para comercios.",
                 "6300", "kg", 8, 10, "Antioquia", "Rionegro");
 
-        Producto fresa = crearProductoDemo(
+        Producto fresa = crearProductoDemo(PRODUCTOR_DEMO_CORREO,
                 categoriasPorNombre.get("Frutas"),
                 "Fresa fresca de altura",
                 "Fresa seleccionada de primera calidad, cosecha semanal.",
@@ -90,41 +164,41 @@ public class DemoSeeder implements CommandLineRunner {
         }
     }
 
-    private void registrarProductorDemo() {
-        RegistroForm reg = new RegistroForm();
-        reg.setNombre("Carlos Méndez (Demo)");
-        reg.setCorreo(PRODUCTOR_DEMO_CORREO);
-        reg.setPassword(DEMO_PASSWORD);
-        reg.setConfirmarPassword(DEMO_PASSWORD);
-        reg.setTelefono("3104567890");
-        reg.setDepartamento("Boyacá");
-        reg.setMunicipio("Tunja");
-        reg.setRolComprador(false);
-        reg.setRolProductor(true);
-        usuarioService.registrar(reg);
+    private void registrarUsuario(
+            String nombre, String correo, String password, String telefono,
+            String departamento, String municipio, boolean comprador, boolean productor) {
+        RegistroForm form = new RegistroForm();
+        form.setNombre(nombre);
+        form.setCorreo(correo);
+        form.setPassword(password);
+        form.setConfirmarPassword(password);
+        form.setTelefono(telefono);
+        form.setDepartamento(departamento);
+        form.setMunicipio(municipio);
+        form.setRolComprador(comprador);
+        form.setRolProductor(productor);
+        usuarioService.registrar(form);
+    }
 
-        PerfilForm perfil = new PerfilForm();
-        perfil.setNombre("Carlos Méndez (Demo)");
-        perfil.setTelefono("3104567890");
-        perfil.setDepartamento("Boyacá");
-        perfil.setMunicipio("Tunja");
-        perfil.setNombreFinca("Finca El Roble");
-        perfil.setDescripcionFinca("Producción agrícola familiar con control directo de inventario.");
-        perfil.setDepartamentoFinca("Boyacá");
-        perfil.setMunicipioFinca("Tunja");
-        usuarioService.actualizarPerfil(PRODUCTOR_DEMO_CORREO, perfil);
+    private void actualizarFinca(
+            String correo, String nombre, String telefono, String depto, String municipio,
+            String nombreFinca, String descripcion) {
+        PerfilForm form = new PerfilForm();
+        form.setNombre(nombre);
+        form.setTelefono(telefono);
+        form.setDepartamento(depto);
+        form.setMunicipio(municipio);
+        form.setNombreFinca(nombreFinca);
+        form.setDescripcionFinca(descripcion);
+        form.setDepartamentoFinca(depto);
+        form.setMunicipioFinca(municipio);
+        usuarioService.actualizarPerfil(correo, form);
     }
 
     private Producto crearProductoDemo(
-            Categoria categoria,
-            String nombre,
-            String descripcion,
-            String precio,
-            String unidad,
-            int cantidad,
-            int stockMinimo,
-            String departamento,
-            String municipio) {
+            String correoProductor, Categoria categoria, String nombre, String descripcion,
+            String precio, String unidad, int cantidad, Integer stockMinimo,
+            String departamento, String municipio) {
         if (categoria == null) {
             return null;
         }
@@ -135,10 +209,12 @@ public class DemoSeeder implements CommandLineRunner {
         form.setPrecio(new BigDecimal(precio));
         form.setUnidadVenta(unidad);
         form.setCantidadDisponible(cantidad);
-        form.setStockMinimo(stockMinimo);
+        if (stockMinimo != null) {
+            form.setStockMinimo(stockMinimo);
+        }
         form.setDepartamento(departamento);
         form.setMunicipio(municipio);
-        Producto creado = productoService.crear(PRODUCTOR_DEMO_CORREO, form, List.of());
+        Producto creado = productoService.crear(correoProductor, form, List.of());
         return productoService.aprobar(creado.getId());
     }
 }

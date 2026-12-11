@@ -27,18 +27,21 @@ public class SolicitudService {
     private final UsuarioRepository usuarioRepository;
     private final InventarioService inventarioService;
     private final AlertaService alertaService;
+    private final CostosProduccionService costosProduccionService;
 
     public SolicitudService(
             SolicitudRepository solicitudRepository,
             ProductoRepository productoRepository,
             UsuarioRepository usuarioRepository,
             InventarioService inventarioService,
-            AlertaService alertaService) {
+            AlertaService alertaService,
+            CostosProduccionService costosProduccionService) {
         this.solicitudRepository = solicitudRepository;
         this.productoRepository = productoRepository;
         this.usuarioRepository = usuarioRepository;
         this.inventarioService = inventarioService;
         this.alertaService = alertaService;
+        this.costosProduccionService = costosProduccionService;
     }
 
     @Transactional
@@ -53,6 +56,10 @@ public class SolicitudService {
         if (form.getCantidadSolicitada() == null || form.getCantidadSolicitada() < 1) {
             throw new IllegalArgumentException("La cantidad solicitada debe ser al menos 1.");
         }
+        if (form.getCantidadSolicitada() > producto.getCantidadDisponible()) {
+            throw new IllegalArgumentException(
+                    "La cantidad solicitada supera el stock disponible (" + producto.getCantidadDisponible() + ").");
+        }
 
         Solicitud solicitud = new Solicitud();
         solicitud.setComprador(comprador);
@@ -61,6 +68,7 @@ public class SolicitudService {
         solicitud.setCantidadSolicitada(form.getCantidadSolicitada());
         solicitud.setUnidad(producto.getUnidadVenta());
         solicitud.setPesoUnidadVentaGramos(producto.getPesoUnidadVentaGramos());
+        solicitud.setPrecioUnitario(producto.getPrecio());
         solicitud.setMensaje(limpiarTexto(form.getMensaje()));
         solicitud.setEstado(EstadoSolicitud.PENDIENTE);
         Solicitud guardada = solicitudRepository.save(solicitud);
@@ -121,6 +129,7 @@ public class SolicitudService {
                     anterior,
                     "Solicitud aceptada #" + solicitud.getId(),
                     "SOLICITUD-" + solicitud.getId());
+            costosProduccionService.registrarVentaDesdeSolicitud(solicitud, producto);
         }
 
         solicitud.setEstado(nuevoEstado);

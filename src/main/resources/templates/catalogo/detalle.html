@@ -55,6 +55,11 @@
                     <p th:if="${producto.productor.departamento != null or producto.productor.municipio != null}"
                        class="muted"
                        th:text="${(producto.productor.municipio != null ? producto.productor.municipio : '') + (producto.productor.departamento != null ? ', ' + producto.productor.departamento : '')}"></p>
+                    <div style="margin-top: 0.4rem;">
+                        <a th:href="@{/productores/{id}(id=${producto.productor.id})}" class="btn btn-secondary btn-sm">
+                            Ver perfil y productos del productor
+                        </a>
+                    </div>
                 </div>
             </div>
         </section>

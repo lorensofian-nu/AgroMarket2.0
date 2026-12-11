@@ -78,6 +78,20 @@
                     </tbody>
                 </table>
             </div>
+
+            <nav th:if="${productosPage != null and productosPage.totalPages > 1}" class="pagination" aria-label="Paginación de productos">
+                <a th:if="${productosPage.hasPrevious()}"
+                   class="btn btn-secondary btn-sm"
+                   th:href="@{/admin/productos(page=${productosPage.number - 1}, estado=${estado != null ? estado.name() : null})}">
+                    Anterior
+                </a>
+                <span class="muted" th:text="'Página ' + ${productosPage.number + 1} + ' de ' + ${productosPage.totalPages}">Página 1 de 1</span>
+                <a th:if="${productosPage.hasNext()}"
+                   class="btn btn-secondary btn-sm"
+                   th:href="@{/admin/productos(page=${productosPage.number + 1}, estado=${estado != null ? estado.name() : null})}">
+                    Siguiente
+                </a>
+            </nav>
         </section>
     </main>
 

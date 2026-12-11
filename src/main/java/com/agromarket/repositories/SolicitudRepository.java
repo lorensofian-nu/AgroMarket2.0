@@ -39,6 +39,8 @@ public interface SolicitudRepository extends JpaRepository<Solicitud, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Solicitud> findByIdAndCompradorId(Long id, Long compradorId);
 
+    boolean existsByProductoIdAndCompradorIdAndEstado(Long productoId, Long compradorId, EstadoSolicitud estado);
+
     long countByEstado(EstadoSolicitud estado);
 
     @Query("""
