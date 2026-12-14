@@ -29,6 +29,8 @@ import org.springframework.web.multipart.MultipartFile;
 @Service
 public class ProductoService {
 
+    private static final int MAX_IMAGENES_POR_PRODUCTO = 8;
+
     private final ProductoRepository productoRepository;
     private final CategoriaRepository categoriaRepository;
     private final ImagenProductoRepository imagenProductoRepository;
@@ -276,6 +278,13 @@ public class ProductoService {
     private void adjuntarImagenes(Producto producto, List<MultipartFile> imagenes) {
         if (imagenes == null || imagenes.isEmpty()) {
             return;
+        }
+        long imagenesValidas = imagenes.stream()
+                .filter(archivo -> archivo != null && !archivo.isEmpty())
+                .count();
+        if (producto.getImagenes().size() + imagenesValidas > MAX_IMAGENES_POR_PRODUCTO) {
+            throw new IllegalArgumentException(
+                    "Cada producto puede tener como máximo " + MAX_IMAGENES_POR_PRODUCTO + " imágenes.");
         }
         int siguienteOrden = producto.getImagenes().size();
         List<String> publicIdsSubidos = new ArrayList<>();

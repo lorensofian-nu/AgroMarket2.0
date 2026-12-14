@@ -60,6 +60,19 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
             """)
     List<Producto> listarParaAdmin(@Param("estado") EstadoProducto estado);
 
+    @Query("""
+            SELECT p FROM Producto p
+            JOIN FETCH p.categoria
+            JOIN FETCH p.productor
+            WHERE p.estado = com.agromarket.entities.EstadoProducto.DISPONIBLE
+              AND p.cantidadDisponible >= :cantidad
+              AND LOWER(p.unidadVenta) = LOWER(:unidad)
+            ORDER BY p.fechaCreacion DESC
+            """)
+    List<Producto> buscarOportunidades(
+            @Param("cantidad") Integer cantidad,
+            @Param("unidad") String unidad);
+
     @Query(value = """
             SELECT p FROM Producto p
             JOIN FETCH p.categoria

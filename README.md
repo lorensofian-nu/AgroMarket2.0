@@ -8,7 +8,7 @@ Plataforma web monolítica MVC de comercialización agrícola en Colombia que co
 - **Interfaz:** Thymeleaf, HTML, CSS
 - **Base de datos:** H2 persistente en archivo (`./data/agromarket.mv.db`)
 - **Almacenamiento de imágenes:** Cloudinary
-- **Despliegue:** Railway
+- **Despliegue:** Railway con PostgreSQL y Flyway
 
 ## Configuración local
 
@@ -39,10 +39,12 @@ Plataforma web monolítica MVC de comercialización agrícola en Colombia que co
 
 ## Despliegue en Railway
 
-1. Crea un servicio en Railway conectado a este repositorio y monta un **Volume** en `/app/data` (o la ruta configurada en `DB_URL`) para conservar la base H2 entre reinicios.
+1. Crea un servicio PostgreSQL y un servicio web en Railway conectados a este repositorio.
 2. Configura las variables de entorno en Railway:
-   - `DB_URL`: por ejemplo `jdbc:h2:file:/app/data/agromarket;DB_CLOSE_DELAY=-1`
+   - `SPRING_PROFILES_ACTIVE=prod`
+   - `DB_URL`: URL JDBC de PostgreSQL, por ejemplo `jdbc:postgresql://host:5432/agromarket`
    - `DB_USERNAME` y `DB_PASSWORD`
+   - `DB_DRIVER=org.postgresql.Driver`
    - `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`
    - `ADMIN_EMAIL` y `ADMIN_PASSWORD` (para crear la cuenta inicial de administrador)
 3. Comando de compilación y arranque:

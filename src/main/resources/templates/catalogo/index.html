@@ -5,15 +5,16 @@
     <header th:replace="~{fragments/layout :: header}"></header>
 
     <main class="container page-content">
-        <section class="card" style="margin-bottom: 1.5rem;">
+        <section class="card catalog-filters">
             <h1>Catálogo agrícola</h1>
             <p class="muted">Explora productos disponibles directamente de productores en Colombia.</p>
+            <p class="result-count" th:text="${productosPage.totalElements + ' productos encontrados'}">0 productos encontrados</p>
 
             <div th:if="${param.noDisponible}" class="alert alert-info">
                 El producto solicitado no se encuentra disponible en el catálogo.
             </div>
 
-            <form th:action="@{/catalogo}" method="get" class="filter-form">
+            <form th:action="@{/catalogo}" method="get" class="filter-form catalog-filter-form">
                 <div class="form-group">
                     <label for="nombre">Buscar por nombre</label>
                     <input id="nombre" name="nombre" type="text" th:value="${nombre}" placeholder="Ej. Papa, Aguacate, Café">
