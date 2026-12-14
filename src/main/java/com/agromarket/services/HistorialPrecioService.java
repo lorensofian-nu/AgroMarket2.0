@@ -47,6 +47,9 @@ public class HistorialPrecioService {
         String unidad = limpiarRequerido(form.getUnidadMedida(), "La unidad de medida es obligatoria.");
         String region = limpiarRequerido(form.getRegion(), "La región de referencia es obligatoria.");
         String fuente = limpiarRequerido(form.getFuente(), "La fuente del dato es obligatoria.");
+        validarLongitud(unidad, 40, "La unidad de medida no puede superar 40 caracteres.");
+        validarLongitud(region, 100, "La región no puede superar 100 caracteres.");
+        validarLongitud(fuente, 150, "La fuente no puede superar 150 caracteres.");
 
         HistorialPrecio registro = new HistorialPrecio();
         registro.setProducto(producto);
@@ -93,8 +96,11 @@ public class HistorialPrecioService {
     /**
      * Calcula estadísticas descriptivas sobre una serie comparable ordenada cronológicamente.
      */
-    public EstadisticasHistorialDTO calcularEstadisticas(List<HistorialPrecio> serie) {
-        if (serie == null || serie.isEmpty()) {
+    public EstadisticasHistorialDTO calcularEstadisticas(List<HistorialPrecio> serieEntrada) {
+        List<HistorialPrecio> serie = serieEntrada == null ? List.of() : serieEntrada.stream()
+                .filter(h -> h.getPrecio() != null && h.getFechaPrecio() != null)
+                .toList();
+        if (serie.isEmpty()) {
             return new EstadisticasHistorialDTO(0, null, null, null, null, BigDecimal.ZERO, "SIN_DATOS");
         }
 
@@ -139,6 +145,12 @@ public class HistorialPrecioService {
                 maximo,
                 variacionPorcentual,
                 tendencia);
+    }
+
+    private void validarLongitud(String valor, int maxima, String mensajeError) {
+        if (valor.length() > maxima) {
+            throw new IllegalArgumentException(mensajeError);
+        }
     }
 
     private String limpiarRequerido(String valor, String mensajeError) {

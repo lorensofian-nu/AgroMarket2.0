@@ -3,6 +3,7 @@ package com.agromarket.repositories;
 import com.agromarket.entities.PrediccionPrecio;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -24,5 +25,5 @@ public interface PrediccionPrecioRepository extends JpaRepository<PrediccionPrec
             JOIN FETCH pr.producto p
             ORDER BY pr.fechaGeneracion DESC, pr.id DESC
             """)
-    List<PrediccionPrecio> listarRecientes();
+    List<PrediccionPrecio> listarRecientes(Pageable pageable);
 }

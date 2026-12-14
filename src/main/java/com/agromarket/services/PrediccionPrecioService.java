@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -56,6 +57,9 @@ public class PrediccionPrecioService {
 
         Producto producto = productoRepository.findById(form.getProductoId())
                 .orElseThrow(() -> new IllegalArgumentException("El producto seleccionado no existe."));
+        if (producto.getEstado() != EstadoProducto.DISPONIBLE) {
+            throw new IllegalArgumentException("El producto seleccionado no está disponible.");
+        }
 
         List<HistorialPrecio> serie = historialPrecioService.obtenerSerieComparable(
                 producto.getId(), form.getRegion(), form.getUnidadMedida());
@@ -93,17 +97,22 @@ public class PrediccionPrecioService {
         PrediccionPrecio prediccion = prediccionPrecioRepository.findByIdConProducto(id)
                 .orElseThrow(() -> new IllegalArgumentException("Predicción no encontrada."));
 
+        // Serie tal como estaba al generar la estimación: registros creados después
+        // de la generación no deben alterar las estadísticas ni la gráfica del resultado.
         List<HistorialPrecio> serie = historialPrecioService.obtenerSerieComparable(
                 prediccion.getProducto().getId(),
                 prediccion.getRegion(),
-                prediccion.getUnidadMedida());
+                prediccion.getUnidadMedida()).stream()
+                .filter(h -> h.getFechaCreacion() == null
+                        || !h.getFechaCreacion().isAfter(prediccion.getFechaGeneracion()))
+                .toList();
         EstadisticasHistorialDTO estadisticas = historialPrecioService.calcularEstadisticas(serie);
         return new PrediccionResultadoDTO(prediccion, estadisticas, serie);
     }
 
     @Transactional(readOnly = true)
     public List<PrediccionPrecio> listarRecientes() {
-        return prediccionPrecioRepository.listarRecientes();
+        return prediccionPrecioRepository.listarRecientes(PageRequest.of(0, 10));
     }
 
     /**

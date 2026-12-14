@@ -154,7 +154,6 @@ public class PrediccionPrecioController {
             @RequestParam Long productoId,
             @RequestParam String region,
             @RequestParam String unidadMedida,
-            @RequestParam(defaultValue = "15") int horizonteDias,
             Model model,
             RedirectAttributes redirectAttributes) {
         try {
@@ -165,7 +164,6 @@ public class PrediccionPrecioController {
             model.addAttribute("estadisticasComparacion", estadisticas);
             model.addAttribute("comparacionRegion", region);
             model.addAttribute("comparacionUnidad", unidadMedida);
-            model.addAttribute("comparacionHorizonte", horizonteDias);
             model.addAttribute("prediccionForm", new PrediccionSolicitudForm());
             HistorialPrecioForm historialForm = new HistorialPrecioForm();
             historialForm.setFechaPrecio(LocalDate.now());

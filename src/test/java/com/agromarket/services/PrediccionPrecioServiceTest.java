@@ -63,6 +63,47 @@ class PrediccionPrecioServiceTest {
         HistorialPrecioForm fechaFutura = crearHistorialForm(
                 producto.getId(), "14500", "kg", "Cundinamarca", LocalDate.now().plusDays(2), "Corabastos");
         assertThrows(IllegalArgumentException.class, () -> historialPrecioService.registrar(fechaFutura));
+
+        HistorialPrecioForm regionLarga = crearHistorialForm(
+                producto.getId(), "14500", "kg", "X".repeat(101), LocalDate.now(), "Corabastos");
+        assertThrows(IllegalArgumentException.class, () -> historialPrecioService.registrar(regionLarga));
+    }
+
+    @Test
+    void noGeneraPrediccionParaProductoNoDisponible() {
+        RegistroForm reg = new RegistroForm();
+        reg.setNombre("Productor Predicción");
+        reg.setCorreo("pred_prod_pendiente@agromarket.test");
+        reg.setPassword("clave123");
+        reg.setConfirmarPassword("clave123");
+        reg.setRolComprador(false);
+        reg.setRolProductor(true);
+        usuarioService.registrar(reg);
+
+        Categoria cat = categoriaRepository.findByActivaTrueOrderByNombreAsc().get(0);
+        ProductoForm form = new ProductoForm();
+        form.setNombre("Producto pendiente de aprobación");
+        form.setDescripcion("Producto de prueba para predicción.");
+        form.setCategoriaId(cat.getId());
+        form.setPrecio(new BigDecimal("3000"));
+        form.setUnidadVenta("kg");
+        form.setCantidadDisponible(100);
+        form.setDepartamento("Boyacá");
+        form.setMunicipio("Tunja");
+        Producto pendiente = productoService.crear("pred_prod_pendiente@agromarket.test", form, List.of());
+
+        for (int i = 0; i < 10; i++) {
+            historialPrecioService.registrar(crearHistorialForm(
+                    pendiente.getId(), String.valueOf(2000 + (i * 100)), "kg", "Boyacá",
+                    LocalDate.now().minusDays(20 - (i * 2)), "SIPSA"));
+        }
+
+        PrediccionSolicitudForm solicitud = new PrediccionSolicitudForm();
+        solicitud.setProductoId(pendiente.getId());
+        solicitud.setRegion("Boyacá");
+        solicitud.setUnidadMedida("kg");
+        solicitud.setHorizonteDias(15);
+        assertThrows(IllegalArgumentException.class, () -> prediccionPrecioService.generarPrediccion(solicitud));
     }
 
     @Test
@@ -116,6 +157,13 @@ class PrediccionPrecioServiceTest {
 
         PrediccionResultadoDTO consultado = prediccionPrecioService.obtenerResultado(resultado.prediccion().getId());
         assertEquals(resultado.prediccion().getId(), consultado.prediccion().getId());
+
+        // Un registro histórico posterior a la generación no debe alterar el resultado guardado
+        historialPrecioService.registrar(crearHistorialForm(
+                producto.getId(), "9999", "kg", "Boyacá", LocalDate.now().minusDays(1), "SIPSA"));
+        PrediccionResultadoDTO consultadoTrasRegistro = prediccionPrecioService.obtenerResultado(resultado.prediccion().getId());
+        assertEquals(resultado.prediccion().getCantidadDatos(), consultadoTrasRegistro.historial().size());
+        assertEquals(resultado.prediccion().getCantidadDatos(), consultadoTrasRegistro.estadisticas().cantidadRegistros());
 
         var resumen = prediccionPrecioService.listarResumenDelDia();
         assertTrue(resumen.stream().anyMatch(r -> r.productoId().equals(producto.getId()) && r.datosSuficientes()));

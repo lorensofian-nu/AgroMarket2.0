@@ -1,7 +1,7 @@
 package com.agromarket.config;
 
-import com.agromarket.dto.MovimientoInventarioForm;
 import com.agromarket.dto.HistorialPrecioForm;
+import com.agromarket.dto.MovimientoInventarioForm;
 import com.agromarket.dto.PerfilForm;
 import com.agromarket.dto.ProductoForm;
 import com.agromarket.dto.RegistroForm;
@@ -11,12 +11,12 @@ import com.agromarket.entities.ImagenProducto;
 import com.agromarket.entities.Producto;
 import com.agromarket.entities.TipoMovimientoInventario;
 import com.agromarket.repositories.CategoriaRepository;
-import com.agromarket.repositories.ImagenProductoRepository;
 import com.agromarket.repositories.HistorialPrecioRepository;
+import com.agromarket.repositories.ImagenProductoRepository;
 import com.agromarket.repositories.ProductoRepository;
 import com.agromarket.repositories.UsuarioRepository;
-import com.agromarket.services.InventarioService;
 import com.agromarket.services.HistorialPrecioService;
+import com.agromarket.services.InventarioService;
 import com.agromarket.services.ProductoService;
 import com.agromarket.services.UsuarioService;
 import java.math.BigDecimal;
@@ -121,10 +121,17 @@ public class DemoSeeder implements CommandLineRunner {
     }
 
     private Producto buscarPorNombreContiene(List<Producto> productos, String texto) {
+        String buscado = sinTildes(texto);
         return productos.stream()
-                .filter(p -> p.getNombre().toLowerCase(java.util.Locale.ROOT).contains(texto))
+                .filter(p -> sinTildes(p.getNombre()).contains(buscado))
                 .findFirst()
                 .orElse(null);
+    }
+
+    private String sinTildes(String texto) {
+        return java.text.Normalizer.normalize(texto.toLowerCase(java.util.Locale.ROOT),
+                        java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}+", "");
     }
 
     private void registrarSerieDemo(Producto producto, int[] precios, String fuente) {
