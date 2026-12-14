@@ -3,16 +3,16 @@
 :root {
     --color-primary: #4F9D45;
     --color-primary-dark: #2F7137;
-    --color-mint: #EAF6E5;
+    --color-mint: #F5F0D5;
     --color-shield-blue: #BFE3EE;
     --color-harvest: #E8833A;
     --color-tomato: #D9452B;
-    --color-cream: #F9EACB;
-    --color-bg: #F5F8F3;
-    --color-surface: #FFFFFF;
+    --color-cream: #FFE7A6;
+    --color-bg: #FFF3C9;
+    --color-surface: #FFFDF5;
     --color-text: #1A2E1C;
     --color-muted: #5B6F5D;
-    --color-border: #D8E5D5;
+    --color-border: #E6D397;
     --color-error: #D9452B;
     --color-error-bg: #fef2f0;
     --color-success: #4E8C28;
@@ -62,7 +62,7 @@ select:focus-visible {
 }
 
 .site-header {
-    background-color: var(--color-surface);
+    background-color: #FFF0BA;
     color: var(--color-text);
     border-bottom: 1px solid var(--color-border);
     padding: 0.75rem 0;
@@ -231,7 +231,7 @@ select:focus-visible {
 }
 
 .hero-banner {
-    background: linear-gradient(135deg, #EAF6E5 0%, #FFFFFF 100%);
+    background: linear-gradient(135deg, #FFE9A8 0%, #FFF8DC 100%);
     color: var(--color-text);
     border: 1px solid var(--color-border);
     border-radius: 16px;
@@ -245,7 +245,7 @@ select:focus-visible {
 }
 
 .hero-logo-box {
-    background-color: #FFFFFF;
+    background-color: #FFF7D8;
     border: 1px solid var(--color-border);
     border-radius: 50%;
     padding: 0.6rem;
@@ -604,7 +604,7 @@ select:focus-visible {
 
 .site-footer {
     border-top: 2px solid #9BD86D;
-    background-color: #EEF6EA;
+    background-color: #FFE9AE;
     color: #16300E;
     margin-top: auto;
 }
