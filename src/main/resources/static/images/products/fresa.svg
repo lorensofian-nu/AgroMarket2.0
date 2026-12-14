@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" role="img" aria-label="Fresas frescas">
+  <defs><linearGradient id="bg" x1="0" x2="1"><stop stop-color="#f8c4c4"/><stop offset="1" stop-color="#d66b73"/></linearGradient></defs>
+  <rect width="600" height="400" rx="28" fill="url(#bg)"/>
+  <g fill="#dc3f4f" stroke="#a92b38" stroke-width="4"><path d="M122 146c31-45 112-42 134 5 21 45-24 145-68 165-46-20-96-125-66-170Z"/><path d="M306 109c31-45 112-42 134 5 21 45-24 145-68 165-46-20-96-125-66-170Z"/><path d="M390 207c31-45 112-42 134 5 21 45-24 145-68 165-46-20-96-125-66-170Z"/></g>
+  <g fill="#4b963f"><path d="M188 145c-28-35-18-57 5-68 19 21 22 39 14 58 28-28 50-24 57-3-22 25-44 31-76 13Z"/><path d="M371 108c-28-35-18-57 5-68 19 21 22 39 14 58 28-28 50-24 57-3-22 25-44 31-76 13Z"/><path d="M455 206c-28-35-18-57 5-68 19 21 22 39 14 58 28-28 50-24 57-3-22 25-44 31-76 13Z"/></g>
+  <g fill="#ffd75c"><circle cx="170" cy="186" r="5"/><circle cx="211" cy="219" r="5"/><circle cx="340" cy="150" r="5"/><circle cx="386" cy="183" r="5"/><circle cx="430" cy="253" r="5"/><circle cx="475" cy="281" r="5"/></g>
+</svg>

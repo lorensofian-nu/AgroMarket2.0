@@ -5,9 +5,11 @@ import com.agromarket.dto.PerfilForm;
 import com.agromarket.dto.ProductoForm;
 import com.agromarket.dto.RegistroForm;
 import com.agromarket.entities.Categoria;
+import com.agromarket.entities.ImagenProducto;
 import com.agromarket.entities.Producto;
 import com.agromarket.entities.TipoMovimientoInventario;
 import com.agromarket.repositories.CategoriaRepository;
+import com.agromarket.repositories.ImagenProductoRepository;
 import com.agromarket.repositories.ProductoRepository;
 import com.agromarket.repositories.UsuarioRepository;
 import com.agromarket.services.InventarioService;
@@ -35,6 +37,7 @@ public class DemoSeeder implements CommandLineRunner {
 
     private final UsuarioRepository usuarioRepository;
     private final ProductoRepository productoRepository;
+    private final ImagenProductoRepository imagenProductoRepository;
     private final CategoriaRepository categoriaRepository;
     private final UsuarioService usuarioService;
     private final ProductoService productoService;
@@ -44,12 +47,14 @@ public class DemoSeeder implements CommandLineRunner {
             UsuarioRepository usuarioRepository,
             ProductoRepository productoRepository,
             CategoriaRepository categoriaRepository,
+            ImagenProductoRepository imagenProductoRepository,
             UsuarioService usuarioService,
             ProductoService productoService,
             InventarioService inventarioService) {
         this.usuarioRepository = usuarioRepository;
         this.productoRepository = productoRepository;
         this.categoriaRepository = categoriaRepository;
+        this.imagenProductoRepository = imagenProductoRepository;
         this.usuarioService = usuarioService;
         this.productoService = productoService;
         this.inventarioService = inventarioService;
@@ -215,6 +220,55 @@ public class DemoSeeder implements CommandLineRunner {
         form.setDepartamento(departamento);
         form.setMunicipio(municipio);
         Producto creado = productoService.crear(correoProductor, form, List.of());
-        return productoService.aprobar(creado.getId());
+        Producto aprobado = productoService.aprobar(creado.getId());
+        agregarImagenDemo(aprobado, imagenParaProducto(nombre));
+        return aprobado;
+    }
+
+    private void agregarImagenDemo(Producto producto, String url) {
+        ImagenProducto imagen = new ImagenProducto();
+        imagen.setProducto(producto);
+        imagen.setUrl(url);
+        imagen.setPublicId(null);
+        imagen.setOrden(0);
+        imagenProductoRepository.save(imagen);
+    }
+
+    private String imagenParaProducto(String nombre) {
+        String producto = nombre.toLowerCase(java.util.Locale.ROOT);
+        if (producto.contains("café")) {
+            return "/images/products/cafe.svg";
+        }
+        if (producto.contains("aguacate")) {
+            return "/images/products/aguacate.svg";
+        }
+        if (producto.contains("papa")) {
+            return "/images/products/papa.svg";
+        }
+        if (producto.contains("zanahoria")) {
+            return "/images/products/zanahoria.svg";
+        }
+        if (producto.contains("cacao")) {
+            return "/images/products/cacao.svg";
+        }
+        if (producto.contains("fríjol") || producto.contains("frijol")) {
+            return "/images/products/frijol.svg";
+        }
+        if (producto.contains("banano")) {
+            return "/images/products/banano.svg";
+        }
+        if (producto.contains("fresa")) {
+            return "/images/products/fresa.svg";
+        }
+        if (producto.contains("tomate")) {
+            return "/images/products/tomate.svg";
+        }
+        if (producto.contains("cebolla")) {
+            return "/images/products/cebolla.svg";
+        }
+        if (producto.contains("queso")) {
+            return "/images/products/queso.svg";
+        }
+        return "/images/products/zanahoria.svg";
     }
 }

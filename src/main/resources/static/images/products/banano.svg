@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" role="img" aria-label="Banano criollo">
+  <defs><linearGradient id="bg" x1="0" x2="1"><stop stop-color="#f6e49a"/><stop offset="1" stop-color="#d5b34e"/></linearGradient></defs>
+  <rect width="600" height="400" rx="28" fill="url(#bg)"/>
+  <g fill="none" stroke="#f4c62f" stroke-width="38" stroke-linecap="round"><path d="M121 120c80 158 184 201 348 136"/><path d="M115 158c78 135 178 168 319 113"/><path d="M160 91c54 116 134 151 260 118"/></g>
+  <g fill="none" stroke="#ae8124" stroke-width="6" stroke-linecap="round"><path d="M121 120c80 158 184 201 348 136"/><path d="M115 158c78 135 178 168 319 113"/><path d="M160 91c54 116 134 151 260 118"/></g>
+</svg>
