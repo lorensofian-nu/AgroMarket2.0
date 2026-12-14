@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Costos y rentabilidad — Agromarket')}"></head>
+<body>
+    <header th:replace="~{fragments/layout :: header}"></header>
+
+    <main class="container page-content inventory-layout inventory-stack">
+        <div th:if="${mensaje}" class="alert alert-success" th:text="${mensaje}"></div>
+        <div th:if="${errorCostos}" class="alert alert-error" th:text="${errorCostos}"></div>
+
+        <section class="card" th:with="totales=${resumenGeneral.indicadores}">
+            <div class="profile-header">
+                <h1>Costos y rentabilidad</h1>
+                <a class="btn btn-primary" th:href="@{/productor/costos/nuevo}">+ Nuevo ciclo</a>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <span class="stat-label">Inversión total</span>
+                    <strong class="stat-value"
+                            th:text="${totales.totalInversion == null ? '—' : '$' + #numbers.formatDecimal(totales.totalInversion, 0, 'POINT', 0, 'COMMA') + ' COP'}">—</strong>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Gastos totales</span>
+                    <strong class="stat-value"
+                            th:text="${totales.totalGastos == null ? '—' : '$' + #numbers.formatDecimal(totales.totalGastos, 0, 'POINT', 0, 'COMMA') + ' COP'}">—</strong>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Ingresos</span>
+                    <strong class="stat-value"
+                            th:text="${totales.ingresos == null ? '—' : '$' + #numbers.formatDecimal(totales.ingresos, 0, 'POINT', 0, 'COMMA') + ' COP'}">—</strong>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Ganancia</span>
+                    <strong class="stat-value"
+                            th:classappend="${totales.ganancia == null or totales.ganancia == 0 ? '' : (totales.ganancia > 0 ? 'costos-ganancia-positiva' : 'costos-ganancia-negativa')}"
+                            th:text="${totales.ganancia == null ? '—' : (totales.ganancia < 0 ? '-$' : '$') + #numbers.formatDecimal(totales.ganancia.abs(), 0, 'POINT', 0, 'COMMA') + ' COP'}">—</strong>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Rentabilidad</span>
+                    <strong class="stat-value"
+                            th:text="${totales.rentabilidadPorcentaje == null ? '—' : #numbers.formatDecimal(totales.rentabilidadPorcentaje, 1, 'POINT', 1, 'COMMA') + ' %'}">—</strong>
+                </div>
+            </div>
+        </section>
+
+        <section class="card" aria-labelledby="titulo-ciclos">
+            <div class="profile-header">
+                <h2 id="titulo-ciclos">Ciclos de cosecha</h2>
+            </div>
+
+            <div th:if="${#lists.isEmpty(ciclos)}" class="empty-state">
+                <p>Aún no tienes ciclos de cosecha registrados.</p>
+            </div>
+
+            <div th:unless="${#lists.isEmpty(ciclos)}" class="table-responsive"
+                 role="region" aria-labelledby="titulo-ciclos" tabindex="0">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Ciclo</th>
+                            <th scope="col">Producto</th>
+                            <th scope="col">Estado</th>
+                            <th scope="col">Costo total</th>
+                            <th scope="col">Costo por kg</th>
+                            <th scope="col">Ingresos</th>
+                            <th scope="col">Ganancia</th>
+                            <th scope="col">Rentabilidad</th>
+                            <th scope="col">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="resumen : ${ciclos}" th:with="ciclo=${resumen.ciclo}, cifras=${resumen.indicadores}">
+                            <td><strong th:text="${ciclo.nombre}">Ciclo</strong></td>
+                            <td th:text="${ciclo.producto.nombre}">Producto</td>
+                            <td>
+                                <span class="badge" th:classappend="${ciclo.cerrado} ? 'badge-info'"
+                                      th:text="${ciclo.estado.etiqueta}">Activo</span>
+                            </td>
+                            <td th:text="${cifras.costoTotal == null ? '—' : '$' + #numbers.formatDecimal(cifras.costoTotal, 0, 'POINT', 0, 'COMMA') + ' COP'}">—</td>
+                            <td th:text="${cifras.costoPorKg == null ? '—' : '$' + #numbers.formatDecimal(cifras.costoPorKg, 0, 'POINT', 0, 'COMMA') + ' COP'}">—</td>
+                            <td th:text="${cifras.ingresos == null ? '—' : '$' + #numbers.formatDecimal(cifras.ingresos, 0, 'POINT', 0, 'COMMA') + ' COP'}">—</td>
+                            <td th:classappend="${cifras.ganancia == null or cifras.ganancia == 0 ? '' : (cifras.ganancia > 0 ? 'costos-ganancia-positiva' : 'costos-ganancia-negativa')}"
+                                th:text="${cifras.ganancia == null ? '—' : (cifras.ganancia < 0 ? '-$' : '$') + #numbers.formatDecimal(cifras.ganancia.abs(), 0, 'POINT', 0, 'COMMA') + ' COP'}">—</td>
+                            <td th:text="${cifras.rentabilidadPorcentaje == null ? '—' : #numbers.formatDecimal(cifras.rentabilidadPorcentaje, 1, 'POINT', 1, 'COMMA') + ' %'}">—</td>
+                            <td>
+                                <a class="btn btn-secondary btn-sm"
+                                   th:href="@{/productor/costos/{id}(id=${ciclo.id})}"
+                                   th:attr="aria-label=${'Ver detalle de ' + ciclo.nombre}">Ver detalle</a>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" role="img" aria-label="Aguacate Hass">
+  <defs><linearGradient id="bg" x1="0" x2="1"><stop stop-color="#d9edb5"/><stop offset="1" stop-color="#78b65c"/></linearGradient></defs>
+  <rect width="600" height="400" rx="28" fill="url(#bg)"/>
+  <path d="M301 67c-73 0-148 85-148 176 0 82 60 112 148 112s148-30 148-112c0-91-75-176-148-176Z" fill="#315d2c"/>
+  <path d="M301 89c-61 0-123 75-123 153 0 65 48 88 123 88s123-23 123-88c0-78-62-153-123-153Z" fill="#73a93c"/>
+  <path d="M301 110c-48 0-97 62-97 129 0 55 38 75 97 75s97-20 97-75c0-67-49-129-97-129Z" fill="#b9dc68"/>
+  <circle cx="301" cy="257" r="43" fill="#9a642f"/><circle cx="287" cy="243" r="12" fill="#c68a43" opacity=".6"/>
+</svg>

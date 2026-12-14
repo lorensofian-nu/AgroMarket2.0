@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Inventario agrícola — Agromarket')}"></head>
+<body>
+    <header th:replace="~{fragments/layout :: header}"></header>
+
+    <main class="container page-content admin-layout inventory-layout">
+        <aside class="admin-sidebar card">
+            <h2>Inventario agrícola</h2>
+            <nav class="sidebar-nav" aria-label="Subpaneles de inventario">
+                <a th:href="@{/productor/inventario(panel='resumen')}"
+                   th:classappend="${panelActivo == 'resumen'} ? 'active' : ''"
+                   th:attr="aria-current=${panelActivo == 'resumen' ? 'page' : null}">
+                    <span>Resumen y alertas</span>
+                    <span th:if="${!#lists.isEmpty(alertasStock)}"
+                          class="sidebar-badge"
+                          th:text="${#lists.size(alertasStock)}">0</span>
+                </a>
+                <a th:href="@{/productor/inventario(panel='existencias')}"
+                   th:classappend="${panelActivo == 'existencias'} ? 'active' : ''"
+                   th:attr="aria-current=${panelActivo == 'existencias' ? 'page' : null}">
+                    <span>Existencias</span>
+                    <span class="sidebar-badge" th:text="${resumen.totalProductos}">0</span>
+                </a>
+                <a th:href="@{/productor/inventario(panel='movimiento')}"
+                   th:classappend="${panelActivo == 'movimiento'} ? 'active' : ''"
+                   th:attr="aria-current=${panelActivo == 'movimiento' ? 'page' : null}">
+                    <span>Entradas y salidas</span>
+                </a>
+                <a th:href="@{/productor/inventario(panel='historial')}"
+                   th:classappend="${panelActivo == 'historial'} ? 'active' : ''"
+                   th:attr="aria-current=${panelActivo == 'historial' ? 'page' : null}">
+                    <span>Historial</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-actions">
+                <a class="btn btn-secondary btn-sm btn-block" th:href="@{/productor/productos}">Mis publicaciones</a>
+                <a class="btn btn-primary btn-sm btn-block" th:href="@{/productor/productos/nuevo}">+ Nuevo producto</a>
+            </div>
+        </aside>
+
+        <section class="admin-main inventory-stack">
+            <div th:if="${mensaje}" class="alert alert-success" th:text="${mensaje}"></div>
+            <div th:if="${errorInventario}" class="alert alert-error" th:text="${errorInventario}"></div>
+
+            <!-- Subpanel 1: Resumen y alertas -->
+            <div th:if="${panelActivo == 'resumen'}" class="inventory-stack">
+                <div class="card">
+                    <div class="profile-header">
+                        <div>
+                            <h1>Resumen de inventario</h1>
+                            <p class="muted" style="margin-bottom:0;">Panorama general de tus existencias, alertas de reposición y movimientos.</p>
+                        </div>
+                        <a class="btn btn-primary btn-sm" th:href="@{/productor/inventario(panel='movimiento')}">+ Registrar movimiento</a>
+                    </div>
+
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <span class="stat-label">Productos registrados</span>
+                            <strong class="stat-value" th:text="${resumen.totalProductos}">0</strong>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-label">Unidades totales</span>
+                            <strong class="stat-value" th:text="${resumen.unidadesTotales}">0</strong>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-label">Stock bajo</span>
+                            <strong class="stat-value" th:text="${resumen.productosStockBajo}">0</strong>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-label">Agotados</span>
+                            <strong class="stat-value" th:text="${resumen.productosAgotados}">0</strong>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-label">Entradas / Salidas</span>
+                            <strong class="stat-value" th:text="${resumen.totalEntradas + ' / ' + resumen.totalSalidas}">0 / 0</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="profile-header">
+                        <div>
+                            <h2>Alertas de stock</h2>
+                            <p class="muted" style="margin-bottom:0;">Productos agotados o por debajo del stock mínimo configurado.</p>
+                        </div>
+                        <a class="btn btn-secondary btn-sm" th:href="@{/productor/inventario(panel='existencias')}">Ver todas las existencias</a>
+                    </div>
+
+                    <div th:if="${#lists.isEmpty(alertasStock)}" class="empty-state">
+                        <p>Todos tus productos tienen existencias saludables por encima del mínimo.</p>
+                    </div>
+
+                    <div th:if="${!#lists.isEmpty(alertasStock)}" class="table-responsive"
+                         role="region" aria-label="Alertas de stock" tabindex="0">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Producto</th>
+                                    <th>Disponible</th>
+                                    <th>Mínimo</th>
+                                    <th>Alerta</th>
+                                    <th>Acción rápida</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="prod : ${alertasStock}">
+                                    <td>
+                                        <strong th:text="${prod.nombre}">Producto</strong>
+                                        <div class="muted" style="margin-bottom:0; font-size:0.8rem;" th:text="${prod.categoria.nombre}">Categoría</div>
+                                    </td>
+                                    <td th:text="${prod.cantidadDisponible + ' ' + prod.unidadVenta}">8 kg</td>
+                                    <td th:text="${prod.stockMinimoEfectivo + ' ' + prod.unidadVenta}">10 kg</td>
+                                    <td>
+                                        <span th:if="${prod.cantidadDisponible == 0 or prod.estado.name() == 'AGOTADO'}"
+                                              class="badge badge-danger">Agotado</span>
+                                        <span th:if="${prod.cantidadDisponible > 0 and prod.estado.name() != 'AGOTADO'}"
+                                              class="badge badge-warning">Stock bajo</span>
+                                    </td>
+                                    <td>
+                                        <a class="btn btn-primary btn-sm"
+                                           th:href="@{/productor/inventario(panel='movimiento', productoId=${prod.id})}">Reponer</a>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Subpanel 2: Existencias por producto -->
+            <div th:if="${panelActivo == 'existencias'}" class="card">
+                <div class="profile-header">
+                    <div>
+                        <h1>Existencias por producto</h1>
+                        <p class="muted" style="margin-bottom:0;">Consulta las unidades para vender y el peso en inventario de cada producto.</p>
+                    </div>
+                    <a class="btn btn-primary btn-sm" th:href="@{/productor/inventario(panel='movimiento')}">+ Registrar movimiento</a>
+                </div>
+
+                <form th:action="@{/productor/inventario}" method="get" class="filter-form" style="margin-bottom: 1.25rem;">
+                    <input type="hidden" name="panel" value="existencias">
+                    <div class="form-group">
+                        <label for="busqueda">Buscar producto</label>
+                        <input id="busqueda" name="busqueda" type="text" th:value="${busqueda}" placeholder="Nombre del producto">
+                    </div>
+                    <div class="form-group">
+                        <label for="categoriaId">Categoría</label>
+                        <select id="categoriaId" name="categoriaId">
+                            <option value="">Todas</option>
+                            <option th:each="cat : ${categorias}"
+                                    th:value="${cat.id}"
+                                    th:text="${cat.nombre}"
+                                    th:selected="${categoriaId != null and categoriaId == cat.id}"></option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="nivelStock">Nivel de stock</label>
+                        <select id="nivelStock" name="nivelStock">
+                            <option value="" th:selected="${nivelStock == null or nivelStock == ''}">Todos</option>
+                            <option value="DISPONIBLE" th:selected="${nivelStock == 'DISPONIBLE'}">Stock saludable</option>
+                            <option value="BAJO" th:selected="${nivelStock == 'BAJO'}">Stock bajo</option>
+                            <option value="AGOTADO" th:selected="${nivelStock == 'AGOTADO'}">Agotado</option>
+                        </select>
+                    </div>
+                    <div class="filter-actions">
+                        <button type="submit" class="btn btn-primary">Filtrar</button>
+                        <a class="btn btn-secondary" th:href="@{/productor/inventario(panel='existencias')}">Limpiar</a>
+                    </div>
+                </form>
+
+                <div th:if="${#lists.isEmpty(productos)}" class="empty-state">
+                    <p>No hay productos que coincidan con los filtros seleccionados.</p>
+                </div>
+
+                <div th:if="${!#lists.isEmpty(productos)}" class="table-responsive"
+                     role="region" aria-label="Existencias por producto" tabindex="0">
+                    <table class="data-table inventory-stock-table">
+                        <thead>
+                            <tr>
+                                <th>Producto</th>
+                                <th>Categoría</th>
+                                <th>Para vender</th>
+                                <th>Nivel</th>
+                                <th>Stock mínimo</th>
+                                <th>Publicación</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="prod : ${productos}">
+                                <td>
+                                    <strong th:text="${prod.nombre}">Papa criolla</strong>
+                                    <div class="muted" style="margin-bottom:0; font-size:0.82rem;"
+                                         th:text="${prod.municipio + ', ' + prod.departamento}">Tunja, Boyacá</div>
+                                </td>
+                                <td th:text="${prod.categoria.nombre}">Tubérculos</td>
+                                <td>
+                                    <strong th:text="${prod.cantidadDisponible + ' ' + prod.unidadVenta}">40 kg</strong>
+                                    <div th:if="${prod.stockFisicoKg != null}" class="stock-detail"
+                                         th:text="${#strings.replace(prod.stockFisicoKg.toPlainString(), '.', ',') + ' kg en inventario'}">10 kg en inventario</div>
+                                </td>
+                                <td>
+                                    <span th:if="${prod.cantidadDisponible == 0 or prod.estado.name() == 'AGOTADO'}"
+                                          class="badge badge-danger">Agotado</span>
+                                    <span th:if="${prod.cantidadDisponible > 0 and prod.estado.name() != 'AGOTADO' and prod.stockBajo}"
+                                          class="badge badge-warning">Stock bajo</span>
+                                    <span th:if="${prod.cantidadDisponible > 0 and prod.estado.name() != 'AGOTADO' and !prod.stockBajo}"
+                                          class="badge">Disponible</span>
+                                </td>
+                                <td>
+                                    <form th:action="@{/productor/inventario/{id}/stock-minimo(id=${prod.id})}"
+                                          method="post"
+                                          class="inline-stock-form">
+                                        <input type="number"
+                                               name="stockMinimo"
+                                               min="0"
+                                               required
+                                               class="input-compact"
+                                               th:attr="aria-label=${'Stock mínimo de ' + prod.nombre + ' (' + prod.unidadVenta + ')'}"
+                                               th:value="${prod.stockMinimoEfectivo}">
+                                        <button type="submit" class="btn btn-secondary btn-sm">Guardar</button>
+                                    </form>
+                                </td>
+                                <td>
+                                    <span class="badge badge-info"
+                                          th:text="${prod.estado.name() == 'PENDIENTE_APROBACION' ? 'Pendiente' : #strings.capitalize(#strings.toLowerCase(prod.estado.name()))}">Disponible</span>
+                                </td>
+                                <td>
+                                    <div class="table-actions inventory-actions">
+                                        <a class="btn btn-primary btn-sm"
+                                           th:href="@{/productor/inventario(panel='movimiento', productoId=${prod.id})}">Mover</a>
+                                        <a class="btn btn-secondary btn-sm"
+                                           th:href="@{/productor/inventario(panel='historial', productoId=${prod.id})}">Historial</a>
+                                        <a class="btn btn-secondary btn-sm"
+                                           th:href="@{/productor/productos/{id}/editar(id=${prod.id})}">Editar</a>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Subpanel 3: Registrar entrada, salida o ajuste -->
+            <div th:if="${panelActivo == 'movimiento'}" class="card">
+                <div class="profile-header">
+                    <div>
+                        <h1>Registrar entrada, salida o ajuste</h1>
+                        <p class="muted" style="margin-bottom:0;">Registra una entrada, una salida o un ajuste al total disponible.</p>
+                    </div>
+                    <a class="btn btn-secondary btn-sm" th:href="@{/productor/inventario(panel='historial')}">Ver historial</a>
+                </div>
+
+                <div th:if="${errorMovimiento}" class="alert alert-error" th:text="${errorMovimiento}"></div>
+
+                <div th:if="${#lists.isEmpty(todosProductos)}" class="empty-state">
+                    <p>Registra primero un producto para comenzar a controlar su inventario.</p>
+                    <a class="btn btn-secondary" th:href="@{/productor/productos/nuevo}">Publicar producto</a>
+                </div>
+
+                <form th:if="${!#lists.isEmpty(todosProductos)}"
+                      th:action="@{/productor/inventario/movimientos}"
+                      th:object="${movimientoForm}"
+                      method="post"
+                      class="form-stack">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="productoId">Producto *</label>
+                            <select id="productoId" th:field="*{productoId}" required>
+                                <option value="">Selecciona un producto</option>
+                                <option th:each="prod : ${todosProductos}"
+                                        th:value="${prod.id}"
+                                        th:attr="data-unidad=${prod.unidadVenta},data-por-peso=${prod.pesoUnidadVentaGramos != null}"
+                                        th:text="${prod.nombre + ' (' + prod.cantidadDisponible + ' ' + prod.unidadVenta + ')'}">Producto</option>
+                            </select>
+                            <span class="field-error" th:if="${#fields.hasErrors('productoId')}" th:errors="*{productoId}"></span>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="tipo">Tipo de movimiento *</label>
+                            <select id="tipo" th:field="*{tipo}" required>
+                                <option th:each="t : ${tiposMovimiento}"
+                                        th:value="${t}"
+                                        th:text="${t.etiqueta}">Entrada</option>
+                            </select>
+                            <span class="field-error" th:if="${#fields.hasErrors('tipo')}" th:errors="*{tipo}"></span>
+                        </div>
+
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group" id="medida-movimiento" hidden>
+                            <label for="medida">Medir el movimiento en</label>
+                            <select id="medida">
+                                <option value="unidades">Unidad de venta</option>
+                                <option value="kg">Kilogramos (kg)</option>
+                            </select>
+                        </div>
+                        <div class="form-group" id="cantidad-movimiento">
+                            <label for="cantidad">Cantidad en unidades de venta</label>
+                            <input id="cantidad" th:field="*{cantidad}" type="number" min="0">
+                            <span class="field-error" th:if="${#fields.hasErrors('cantidad')}" th:errors="*{cantidad}"></span>
+                        </div>
+                        <div class="form-group" id="peso-movimiento">
+                            <label for="pesoKg">Peso en kg</label>
+                            <input id="pesoKg" th:field="*{pesoKg}" type="number" min="0" step="0.001">
+                            <span class="field-error" th:if="${#fields.hasErrors('pesoKg')}" th:errors="*{pesoKg}"></span>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="motivo">Motivo *</label>
+                        <input id="motivo" th:field="*{motivo}" type="text" maxlength="250" required
+                               placeholder="Ej. Cosecha de lote norte, venta directa en plaza, merma por humedad">
+                        <span class="field-error" th:if="${#fields.hasErrors('motivo')}" th:errors="*{motivo}"></span>
+                    </div>
+
+                    <div>
+                        <button type="submit" class="btn btn-primary">Registrar movimiento</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Subpanel 4: Historial de movimientos -->
+            <div th:if="${panelActivo == 'historial'}" class="card">
+                <div class="profile-header">
+                    <div>
+                        <h1>Historial de entradas y salidas</h1>
+                        <p class="muted" style="margin-bottom:0;">Trazabilidad de todos los cambios de existencias en tu inventario.</p>
+                    </div>
+                    <a class="btn btn-primary btn-sm" th:href="@{/productor/inventario(panel='movimiento')}">+ Nuevo movimiento</a>
+                </div>
+
+                <form th:action="@{/productor/inventario}" method="get" class="filter-form" style="margin-bottom: 1.25rem;">
+                    <input type="hidden" name="panel" value="historial">
+                    <div class="form-group">
+                        <label for="histProductoId">Producto</label>
+                        <select id="histProductoId" name="productoId">
+                            <option value="">Todos los productos</option>
+                            <option th:each="prod : ${todosProductos}"
+                                    th:value="${prod.id}"
+                                    th:text="${prod.nombre}"
+                                    th:selected="${productoId != null and productoId == prod.id}"></option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="tipoMovimiento">Tipo</label>
+                        <select id="tipoMovimiento" name="tipoMovimiento">
+                            <option value="">Todos</option>
+                            <option th:each="t : ${tiposMovimiento}"
+                                    th:value="${t}"
+                                    th:text="${t.etiqueta}"
+                                    th:selected="${tipoMovimiento != null and tipoMovimiento == t}"></option>
+                        </select>
+                    </div>
+                    <div class="filter-actions">
+                        <button type="submit" class="btn btn-primary">Filtrar historial</button>
+                        <a class="btn btn-secondary" th:href="@{/productor/inventario(panel='historial')}">Ver todo</a>
+                    </div>
+                </form>
+
+                <div th:if="${#lists.isEmpty(movimientos)}" class="empty-state">
+                    <p>No hay movimientos de inventario registrados para este criterio.</p>
+                </div>
+
+                <div th:if="${!#lists.isEmpty(movimientos)}" class="table-responsive"
+                     role="region" aria-label="Historial de movimientos" tabindex="0">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Producto</th>
+                                <th>Tipo</th>
+                                <th>Cantidad</th>
+                                <th>Stock anterior &rarr; nuevo</th>
+                                <th>Motivo</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="mov : ${movimientos}">
+                                <td th:text="${#temporals.format(mov.fecha, 'dd/MM/yyyy HH:mm')}">04/12/2026 00:15</td>
+                                <td>
+                                    <strong th:text="${mov.producto.nombre}">Papa criolla</strong>
+                                    <div class="muted" style="margin-bottom:0; font-size:0.8rem;"
+                                         th:text="${mov.producto.categoria.nombre}">Tubérculos</div>
+                                </td>
+                                <td>
+                                    <span class="badge"
+                                          th:classappend="${mov.tipo.name() == 'SALIDA'} ? ' badge-danger' : (${mov.tipo.name() == 'AJUSTE'} ? ' badge-warning' : '')"
+                                          th:text="${mov.tipo.etiqueta}">Entrada</span>
+                                </td>
+                                <td th:text="${mov.cambioPesoKg != null and mov.cambioPesoKg.signum() > 0
+                                        ? #strings.replace(mov.cambioPesoKg.toPlainString(), '.', ',') + ' kg'
+                                        : (mov.unidadAnterior == mov.unidad ? mov.cantidad + ' ' + mov.unidad : '—')}">20 kg</td>
+                                <td>
+                                    <span th:text="${mov.stockAnterior + (mov.unidadAnterior == mov.unidad ? '' : ' ' + mov.unidadAnterior)
+                                            + ' → ' + mov.stockResultante + ' ' + mov.unidad}">10 → 30</span>
+                                    <div th:if="${mov.pesoResultanteKg != null}" class="stock-detail"
+                                         th:text="${(mov.pesoAnteriorKg != null ? #strings.replace(mov.pesoAnteriorKg.toPlainString(), '.', ',') + ' → ' : '')
+                                                + #strings.replace(mov.pesoResultanteKg.toPlainString(), '.', ',') + ' kg'}">5 → 15 kg</div>
+                                </td>
+                                <td>
+                                    <span th:text="${mov.motivo}">Cosecha</span>
+                                    <div th:if="${mov.referencia != null}" class="muted" style="margin-bottom:0; font-size:0.78rem;"
+                                         th:text="${'Ref: ' + mov.referencia}">Ref: MANUAL</div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+    <script th:if="${panelActivo == 'movimiento' and !#lists.isEmpty(todosProductos)}" th:src="@{/js/inventario.js}" defer></script>
+</body>
+</html>

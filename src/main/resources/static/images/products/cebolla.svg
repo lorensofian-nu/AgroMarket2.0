@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" role="img" aria-label="Cebollas blancas">
+  <defs><linearGradient id="bg" x1="0" x2="1"><stop stop-color="#e7def4"/><stop offset="1" stop-color="#aa9acb"/></linearGradient></defs>
+  <rect width="600" height="400" rx="28" fill="url(#bg)"/>
+  <g fill="#f5eee0" stroke="#c8b99a" stroke-width="5"><path d="M165 310c-65-80-55-164 0-214 55 50 65 134 0 214Z"/><path d="M303 291c-65-80-55-164 0-214 55 50 65 134 0 214Z"/><path d="M440 315c-65-80-55-164 0-214 55 50 65 134 0 214Z"/></g>
+  <g fill="none" stroke="#91a85a" stroke-width="10" stroke-linecap="round"><path d="M165 104c-5-37 4-60 22-79M165 104c-18-35-14-58-2-78M303 85c-5-37 4-60 22-79M303 85c-18-35-14-58-2-78M440 109c-5-37 4-60 22-79M440 109c-18-35-14-58-2-78"/></g>
+</svg>

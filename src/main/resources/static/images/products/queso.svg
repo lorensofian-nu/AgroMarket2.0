@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" role="img" aria-label="Queso campesino">
+  <defs><linearGradient id="bg" x1="0" x2="1"><stop stop-color="#fff0aa"/><stop offset="1" stop-color="#e9c85e"/></linearGradient></defs>
+  <rect width="600" height="400" rx="28" fill="url(#bg)"/>
+  <path d="M119 250 330 100l159 78-208 151Z" fill="#f7d86c" stroke="#b88c2d" stroke-width="7"/><path d="M330 100v153l159-75v-1Z" fill="#e3b846" stroke="#b88c2d" stroke-width="7"/><path d="m119 250 162 78v-153L330 100Z" fill="#ffea94" stroke="#b88c2d" stroke-width="7"/>
+  <g fill="#d2a638"><circle cx="289" cy="232" r="10"/><circle cx="382" cy="184" r="9"/><circle cx="201" cy="253" r="8"/><circle cx="421" cy="246" r="7"/></g>
+</svg>

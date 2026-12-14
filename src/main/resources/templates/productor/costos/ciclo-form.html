@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Nuevo ciclo de cosecha — Agromarket')}"></head>
+<body>
+    <header th:replace="~{fragments/layout :: header}"></header>
+
+    <main class="container page-content inventory-layout">
+        <section class="card profile-card">
+            <div class="profile-header">
+                <h1>Nuevo ciclo de cosecha</h1>
+                <a class="btn btn-secondary" th:href="@{/productor/costos}">Volver a costos</a>
+            </div>
+
+            <div th:if="${errorCostos}" class="alert alert-error" th:text="${errorCostos}"></div>
+
+            <div th:if="${#lists.isEmpty(productos)}" class="empty-state">
+                <p>Registra un producto para iniciar un ciclo de cosecha.</p>
+                <a class="btn btn-secondary" th:href="@{/productor/productos/nuevo}">Publicar producto</a>
+            </div>
+
+            <form th:unless="${#lists.isEmpty(productos)}" th:action="@{/productor/costos}"
+                  th:object="${cicloForm}" method="post" class="form-stack">
+                <div class="form-group">
+                    <label for="productoId">Producto *</label>
+                    <select id="productoId" th:field="*{productoId}" required>
+                        <option value="">Selecciona un producto</option>
+                        <option th:each="p : ${productos}" th:value="${p.id}" th:text="${p.nombre}">Producto</option>
+                    </select>
+                    <span class="field-error" th:if="${#fields.hasErrors('productoId')}" th:errors="*{productoId}"></span>
+                </div>
+
+                <div class="form-group">
+                    <label for="nombre">Nombre del ciclo *</label>
+                    <input id="nombre" th:field="*{nombre}" type="text" maxlength="120" required>
+                    <span class="field-error" th:if="${#fields.hasErrors('nombre')}" th:errors="*{nombre}"></span>
+                </div>
+
+                <div class="form-group">
+                    <label for="fechaInicio">Fecha de inicio *</label>
+                    <input id="fechaInicio" th:field="*{fechaInicio}" type="date" required>
+                    <span class="field-error" th:if="${#fields.hasErrors('fechaInicio')}" th:errors="*{fechaInicio}"></span>
+                </div>
+
+                <div>
+                    <button type="submit" class="btn btn-primary">Crear ciclo</button>
+                </div>
+            </form>
+        </section>
+    </main>
+
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

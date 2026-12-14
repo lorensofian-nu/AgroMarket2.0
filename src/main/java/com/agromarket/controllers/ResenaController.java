@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /**
- * Controlador para que los compradores publiquen reseñas básicas sobre productos.
+ * Controlador para que los compradores publiquen reseñas sobre productos.
  */
 @Controller
 @RequestMapping("/comprador/resenas")
@@ -30,9 +30,19 @@ public class ResenaController {
             BindingResult bindingResult,
             Principal principal,
             RedirectAttributes redirectAttributes) {
+        String destinoProducto = form.getProductoId() != null
+                ? "redirect:/catalogo/" + form.getProductoId()
+                : "redirect:/catalogo";
+
+        if (principal == null || principal.getName() == null || principal.getName().isBlank()) {
+            redirectAttributes.addFlashAttribute("errorResena", "Debes iniciar sesión para publicar una reseña.");
+            return "redirect:/login";
+        }
+
         if (bindingResult.hasErrors()) {
-            redirectAttributes.addFlashAttribute("errorResena", "Ingresa una calificación (1 a 5) y un comentario válido.");
-            return "redirect:/catalogo/" + form.getProductoId();
+            redirectAttributes.addFlashAttribute(
+                    "errorResena", "Ingresa una calificación (1 a 5) y un comentario válido.");
+            return destinoProducto;
         }
 
         try {
@@ -42,6 +52,6 @@ public class ResenaController {
             redirectAttributes.addFlashAttribute("errorResena", ex.getMessage());
         }
 
-        return "redirect:/catalogo/" + form.getProductoId();
+        return destinoProducto;
     }
 }

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" role="img" aria-label="Fríjol rojo">
+  <defs><linearGradient id="bg" x1="0" x2="1"><stop stop-color="#f2c9a9"/><stop offset="1" stop-color="#b9654e"/></linearGradient></defs>
+  <rect width="600" height="400" rx="28" fill="url(#bg)"/>
+  <g fill="#8c2e28" stroke="#67211e" stroke-width="4"><path d="M93 175c-5-48 38-77 85-58 47 19 53 70 21 106-28 31-101 20-106-48Z"/><path d="M221 112c-5-48 38-77 85-58 47 19 53 70 21 106-28 31-101 20-106-48Z"/><path d="M349 178c-5-48 38-77 85-58 47 19 53 70 21 106-28 31-101 20-106-48Z"/><path d="M180 273c-5-48 38-77 85-58 47 19 53 70 21 106-28 31-101 20-106-48Z"/><path d="M386 280c-5-48 38-77 85-58 47 19 53 70 21 106-28 31-101 20-106-48Z"/></g>
+  <g fill="none" stroke="#d9745b" stroke-width="7" stroke-linecap="round"><path d="M147 137c25 15 31 36 18 61M275 74c25 15 31 36 18 61M403 140c25 15 31 36 18 61M234 235c25 15 31 36 18 61M440 242c25 15 31 36 18 61"/></g>
+</svg>

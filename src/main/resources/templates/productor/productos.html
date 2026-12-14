@@ -11,7 +11,10 @@
                     <h1>Mis publicaciones</h1>
                     <p class="muted">Administra tus productos agrícolas, inventario y estado de publicación.</p>
                 </div>
-                <a class="btn btn-primary" th:href="@{/productor/productos/nuevo}">+ Nuevo producto</a>
+                <div class="table-actions">
+                    <a class="btn btn-secondary" th:href="@{/productor/inventario}">Gestionar inventario</a>
+                    <a class="btn btn-primary" th:href="@{/productor/productos/nuevo}">+ Nuevo producto</a>
+                </div>
             </div>
 
             <div th:if="${param.creado}" class="alert alert-success">

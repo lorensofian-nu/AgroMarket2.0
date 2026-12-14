@@ -4,14 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title th:text="${pageTitle}">Agromarket</title>
-    <link rel="icon" type="image/png" th:href="@{/images/logo-agromarket.png}">
+    <link rel="icon" type="image/jpeg" th:href="@{/images/logo.jpeg}">
     <link rel="stylesheet" th:href="@{/css/styles.css}">
 </head>
 <body>
     <header th:fragment="header" class="site-header">
         <div class="container header-inner">
             <a class="brand" th:href="@{/}">
-                <img th:src="@{/images/logo-agromarket.png}" alt="Logo Agromarket" class="brand-logo">
+                <img th:src="@{/images/logo.jpeg}" alt="Logo Agromarket" class="brand-logo">
                 <span>Agromarket</span>
             </a>
             <button type="button"
@@ -35,6 +35,12 @@
                    th:href="@{/productor/productos}"
                    th:classappend="${currentPath != null and currentPath.startsWith('/productor/productos')} ? ' nav-active'">Mis productos</a>
                 <a sec:authorize="hasRole('PRODUCTOR')"
+                   th:href="@{/productor/inventario}"
+                   th:classappend="${currentPath != null and currentPath.startsWith('/productor/inventario')} ? ' nav-active'">Inventario</a>
+                <a sec:authorize="hasRole('PRODUCTOR')"
+                   th:href="@{/productor/costos}"
+                   th:classappend="${currentPath != null and currentPath.startsWith('/productor/costos')} ? ' nav-active'">Costos</a>
+                <a sec:authorize="hasRole('PRODUCTOR')"
                    th:href="@{/productor/solicitudes}"
                    th:classappend="${currentPath != null and currentPath.startsWith('/productor/solicitudes')} ? ' nav-active'">Solicitudes recibidas</a>
                 <a sec:authorize="hasRole('ADMINISTRADOR')"
@@ -44,6 +50,10 @@
                    th:href="@{/login}"
                    th:classappend="${currentPath == '/login'} ? ' nav-active'">Iniciar sesión</a>
                 <a sec:authorize="isAnonymous()" class="btn-nav" th:href="@{/registro}">Registrarse</a>
+                <a sec:authorize="hasAnyRole('COMPRADOR', 'PRODUCTOR')"
+                   th:href="@{/alertas}"
+                   th:classappend="${currentPath != null and currentPath.startsWith('/alertas')} ? ' nav-active'">Alertas
+                    <span th:if="${alertasSinLeer != null and alertasSinLeer > 0}" class="badge badge-danger" th:text="${alertasSinLeer}">1</span></a>
                 <a sec:authorize="isAuthenticated()"
                    th:href="@{/perfil}"
                    th:classappend="${currentPath != null and currentPath.startsWith('/perfil')} ? ' nav-active'">Mi perfil</a>
@@ -58,7 +68,7 @@
         <div class="container footer-grid">
             <div class="footer-brand">
                 <a class="footer-logo-link" th:href="@{/}">
-                    <img th:src="@{/images/logo-agromarket.png}" alt="Logo Agromarket" class="footer-logo">
+                    <img th:src="@{/images/logo.jpeg}" alt="Logo Agromarket" class="footer-logo">
                     <span>Agromarket</span>
                 </a>
                 <p class="footer-tagline">Del campo a tu negocio, sin intermediarios.</p>
@@ -77,6 +87,7 @@
                 <h3>Plataforma</h3>
                 <ul>
                     <li>Productores verificados</li>
+                    <li>Control de inventario agrícola</li>
                     <li>Solicitudes comerciales directas</li>
                     <li>Cobertura en Colombia</li>
                 </ul>

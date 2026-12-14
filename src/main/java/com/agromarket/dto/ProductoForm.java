@@ -1,6 +1,7 @@
 package com.agromarket.dto;
 
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -31,9 +32,18 @@ public class ProductoForm {
     @Size(max = 40, message = "La unidad de venta no puede superar los 40 caracteres.")
     private String unidadVenta;
 
-    @NotNull(message = "La cantidad disponible es obligatoria.")
     @Min(value = 0, message = "La cantidad disponible no puede ser negativa.")
     private Integer cantidadDisponible;
+
+    @Min(value = 1, message = "El peso por unidad debe ser de al menos 1 gramo.")
+    private Integer pesoUnidadVentaGramos;
+
+    @DecimalMin(value = "0", message = "El peso disponible no puede ser negativo.")
+    @Digits(integer = 12, fraction = 3, message = "Usa un peso en kg con hasta tres decimales.")
+    private BigDecimal stockFisicoKg;
+
+    @Min(value = 0, message = "El stock mínimo no puede ser negativo.")
+    private Integer stockMinimo = 5;
 
     @NotBlank(message = "El departamento es obligatorio.")
     @Size(max = 80, message = "El departamento no puede superar los 80 caracteres.")
@@ -89,6 +99,30 @@ public class ProductoForm {
 
     public void setCantidadDisponible(Integer cantidadDisponible) {
         this.cantidadDisponible = cantidadDisponible;
+    }
+
+    public Integer getPesoUnidadVentaGramos() {
+        return pesoUnidadVentaGramos;
+    }
+
+    public void setPesoUnidadVentaGramos(Integer pesoUnidadVentaGramos) {
+        this.pesoUnidadVentaGramos = pesoUnidadVentaGramos;
+    }
+
+    public BigDecimal getStockFisicoKg() {
+        return stockFisicoKg;
+    }
+
+    public void setStockFisicoKg(BigDecimal stockFisicoKg) {
+        this.stockFisicoKg = stockFisicoKg;
+    }
+
+    public Integer getStockMinimo() {
+        return stockMinimo;
+    }
+
+    public void setStockMinimo(Integer stockMinimo) {
+        this.stockMinimo = stockMinimo;
     }
 
     public String getDepartamento() {

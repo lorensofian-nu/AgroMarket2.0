@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" role="img" aria-label="Zanahorias frescas">
+  <defs><linearGradient id="bg" x1="0" x2="1"><stop stop-color="#d8f0c2"/><stop offset="1" stop-color="#7bbd68"/></linearGradient></defs>
+  <rect width="600" height="400" rx="28" fill="url(#bg)"/>
+  <g fill="#ef762d" stroke="#c5521f" stroke-width="4"><path d="M166 124c44 2 66 20 66 49l-37 150c-5 20-32 20-38 0l-38-150c0-29 22-47 47-49Z" transform="rotate(-12 166 200)"/><path d="M305 106c45 2 67 20 67 49l-37 155c-5 20-32 20-38 0l-38-155c0-29 22-47 46-49Z"/><path d="M440 130c44 2 66 20 66 49l-37 146c-5 20-32 20-38 0l-38-146c0-29 22-47 47-49Z" transform="rotate(13 440 200)"/></g>
+  <g fill="none" stroke="#347d3b" stroke-width="15" stroke-linecap="round"><path d="M166 126c-4-35-25-52-45-65M166 124c10-38 31-54 50-67M305 108c-2-36-18-57-36-72M305 108c12-38 34-57 56-70M440 131c-4-35-22-53-42-68M440 131c12-35 31-50 53-62"/></g>
+</svg>

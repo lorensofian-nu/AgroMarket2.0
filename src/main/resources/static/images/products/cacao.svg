@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" role="img" aria-label="Cacao en grano">
+  <defs><linearGradient id="bg" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#ead0a1"/><stop offset="1" stop-color="#bb845d"/></linearGradient></defs>
+  <rect width="600" height="400" rx="28" fill="url(#bg)"/>
+  <path d="M164 117c83-63 191 8 203 94 11 82-62 143-145 126-78-16-108-145-58-220Z" fill="#714326"/><path d="M193 128c69-42 140 20 145 85 5 62-45 101-100 90-57-12-76-117-45-175Z" fill="#9a5c30"/>
+  <path d="M366 112c72-49 151 5 159 70 9 68-50 120-112 109-61-11-91-115-47-179Z" fill="#63381f"/><path d="M392 128c52-31 103 10 108 57 5 45-31 81-73 73-41-8-61-88-35-130Z" fill="#a76a3a"/>
+  <g fill="#e3b26d"><ellipse cx="236" cy="183" rx="14" ry="22"/><ellipse cx="280" cy="221" rx="14" ry="22"/><ellipse cx="227" cy="263" rx="14" ry="22"/><ellipse cx="439" cy="181" rx="13" ry="21"/><ellipse cx="477" cy="220" rx="13" ry="21"/></g>
+</svg>
