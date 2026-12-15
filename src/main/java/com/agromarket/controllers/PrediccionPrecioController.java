@@ -4,6 +4,7 @@ import com.agromarket.dto.EstadisticasHistorialDTO;
 import com.agromarket.dto.HistorialPrecioForm;
 import com.agromarket.dto.PrediccionResultadoDTO;
 import com.agromarket.dto.PrediccionSolicitudForm;
+import com.agromarket.dto.PuntoPrecioDTO;
 import com.agromarket.entities.EstadoProducto;
 import com.agromarket.entities.HistorialPrecio;
 import com.agromarket.entities.Producto;
@@ -142,6 +143,9 @@ public class PrediccionPrecioController {
         try {
             PrediccionResultadoDTO resultado = prediccionPrecioService.obtenerResultado(id);
             model.addAttribute("resultado", resultado);
+            model.addAttribute("puntosGrafica", resultado.historial().stream()
+                    .map(h -> new PuntoPrecioDTO(h.getFechaPrecio().toString(), h.getPrecio()))
+                    .toList());
             return "prediccion/resultado";
         } catch (IllegalArgumentException ex) {
             redirectAttributes.addFlashAttribute("errorPrediccion", ex.getMessage());

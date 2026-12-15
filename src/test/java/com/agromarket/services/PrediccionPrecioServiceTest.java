@@ -134,13 +134,16 @@ class PrediccionPrecioServiceTest {
         assertEquals(new BigDecimal("2900.00"), stats.precioMaximo());
         assertEquals("ALZA", stats.tendencia());
 
-        // Insuficientes datos en Antioquia (solo 1 registro)
+        // Pocos datos en Antioquia (solo 1 registro): se genera una estimación aproximada, no un error
         PrediccionSolicitudForm insuficientes = new PrediccionSolicitudForm();
         insuficientes.setProductoId(producto.getId());
         insuficientes.setRegion("Antioquia");
         insuficientes.setUnidadMedida("kg");
         insuficientes.setHorizonteDias(15);
-        assertThrows(IllegalArgumentException.class, () -> prediccionPrecioService.generarPrediccion(insuficientes));
+        PrediccionResultadoDTO aproximada = prediccionPrecioService.generarPrediccion(insuficientes);
+        assertEquals("Estimación aproximada", aproximada.prediccion().getMetodo());
+        assertEquals(1, aproximada.prediccion().getCantidadDatos());
+        assertEquals(new BigDecimal("99000.00"), aproximada.prediccion().getPrecioEstimado());
 
         // Generación y consulta de predicción válida en Boyacá / kg
         PrediccionSolicitudForm solicitud = new PrediccionSolicitudForm();
@@ -167,6 +170,30 @@ class PrediccionPrecioServiceTest {
 
         var resumen = prediccionPrecioService.listarResumenDelDia();
         assertTrue(resumen.stream().anyMatch(r -> r.productoId().equals(producto.getId()) && r.datosSuficientes()));
+        assertTrue(resumen.stream().allMatch(r -> r.precioEstimadoHoy() != null));
+    }
+
+    @Test
+    void generaEstimacionAproximadaSinHistorialComparable() {
+        Producto producto = crearProducto("pred_sin_historial@agromarket.test", "Queso sin historial");
+
+        PrediccionSolicitudForm solicitud = new PrediccionSolicitudForm();
+        solicitud.setProductoId(producto.getId());
+        solicitud.setRegion("Boyacá");
+        solicitud.setUnidadMedida("kg");
+        solicitud.setHorizonteDias(7);
+
+        PrediccionResultadoDTO resultado = prediccionPrecioService.generarPrediccion(solicitud);
+        assertNotNull(resultado.prediccion().getId());
+        assertEquals("Estimación aproximada", resultado.prediccion().getMetodo());
+        assertEquals(0, resultado.prediccion().getCantidadDatos());
+        // Sin historial comparable la referencia es el precio actual del producto (3000 en el helper)
+        assertEquals(new BigDecimal("3000.00"), resultado.prediccion().getPrecioEstimado());
+        assertTrue(resultado.historial().isEmpty());
+
+        PrediccionResultadoDTO consultado = prediccionPrecioService.obtenerResultado(resultado.prediccion().getId());
+        assertEquals(0, consultado.estadisticas().cantidadRegistros());
+        assertEquals("SIN_DATOS", consultado.estadisticas().tendencia());
     }
 
     private HistorialPrecioForm crearHistorialForm(

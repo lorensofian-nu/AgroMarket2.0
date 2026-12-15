@@ -25,8 +25,8 @@
 
     const ctx = canvas.getContext('2d');
     const puntos = data.historial.map((item) => ({
-        fecha: item.key ?? Object.keys(item)[0],
-        precio: Number(item.value ?? Object.values(item)[0])
+        fecha: item.fecha ?? item.key ?? Object.keys(item)[0],
+        precio: Number(item.precio ?? item.value ?? Object.values(item)[0])
     }));
     puntos.push({
         fecha: data.fechaObjetivo,

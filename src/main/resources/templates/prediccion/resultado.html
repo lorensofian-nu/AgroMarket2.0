@@ -70,7 +70,10 @@
 
         <section class="card">
             <h2>Serie histórica utilizada</h2>
-            <div class="table-responsive">
+            <p th:if="${#lists.isEmpty(resultado.historial())}" class="muted">
+                No hay registros históricos comparables para este producto; la estimación es aproximada y se basó en su precio actual.
+            </p>
+            <div class="table-responsive" th:if="${!#lists.isEmpty(resultado.historial())}">
                 <table class="data-table">
                     <thead>
                         <tr>
@@ -95,7 +98,7 @@
 
     <script th:inline="javascript">
         window.PREDICCION_DATA = {
-            historial: /*[[${resultado.historial().![new java.util.AbstractMap.SimpleEntry(fechaPrecio.toString(), precio)]}]]*/ [],
+            historial: /*[[${puntosGrafica}]]*/ [],
             fechaObjetivo: /*[[${resultado.prediccion().fechaObjetivo.toString()}]]*/ '',
             precioEstimado: /*[[${resultado.prediccion().precioEstimado}]]*/ 0
         };

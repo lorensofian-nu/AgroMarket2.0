@@ -24,7 +24,10 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.hamcrest.Matchers.containsString;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
@@ -144,13 +147,23 @@ class PrediccionPrecioControllerTest {
             historialPrecioService.registrar(hForm);
         }
 
-        mockMvc.perform(post("/predicciones/generar")
+        var resultadoGenerar = mockMvc.perform(post("/predicciones/generar")
                         .with(csrf())
                         .with(user("prod_pred@agromarket.test").roles("PRODUCTOR"))
                         .param("productoId", String.valueOf(producto.getId()))
                         .param("region", "Antioquia")
                         .param("unidadMedida", "kg")
                         .param("horizonteDias", "15"))
-                .andExpect(status().is3xxRedirection());
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrlPattern("/predicciones/resultado/*"))
+                .andReturn();
+
+        // Seguir el redirect: la pagina de resultado debe renderizar sin errores (regresion del crash)
+        mockMvc.perform(get(resultadoGenerar.getResponse().getRedirectedUrl())
+                        .with(user("prod_pred@agromarket.test").roles("PRODUCTOR")))
+                .andExpect(status().isOk())
+                .andExpect(view().name("prediccion/resultado"))
+                .andExpect(content().string(containsString("Aguacate Predicción")))
+                .andExpect(content().string(containsString("PREDICCION_DATA")));
     }
 }

@@ -16,7 +16,7 @@
             </div>
 
             <div class="alert alert-info" style="margin-bottom: 0;">
-                Las estimaciones son orientativas y se calculan únicamente con registros históricos comparables (producto, región y unidad de medida). No garantizan precios futuros ni reemplazan fuentes oficiales del mercado.
+                Las estimaciones son orientativas y se calculan con registros históricos comparables (producto, región y unidad de medida). Si un producto tiene pocos o ningún dato comparable, se muestra una estimación aproximada a partir de los datos disponibles o de su precio actual. No garantizan precios futuros ni reemplazan fuentes oficiales del mercado.
             </div>
         </section>
 
@@ -42,19 +42,26 @@
 
                     <h3 th:text="${item.nombreProducto()}">Papa pastusa</h3>
 
-                    <div th:if="${item.datosSuficientes()}">
-                        <span class="muted" style="font-size: 0.82rem; display: block;">Estimado hoy</span>
+                    <div th:if="${item.precioEstimadoHoy() != null}">
+                        <span class="muted" style="font-size: 0.82rem; display: block;"
+                              th:text="${item.datosSuficientes() ? 'Estimado hoy' : 'Estimado hoy (aproximado)'}">Estimado hoy</span>
                         <p class="price prediccion-precio-hoy"
                            th:text="${'$' + #numbers.formatDecimal(item.precioEstimadoHoy(), 0, 'POINT', 0, 'COMMA') + ' COP / ' + item.unidadMedida()}">
                             $1.800 COP / kg
                         </p>
                         <p class="muted" style="font-size: 0.86rem; margin-bottom: 0.75rem;"
+                           th:if="${item.precioReciente() != null}"
                            th:text="'Último registro: $' + ${#numbers.formatDecimal(item.precioReciente(), 0, 'POINT', 0, 'COMMA')} + ' · ' + ${item.cantidadDatos()} + ' datos'">
                             Último registro: $1.780
                         </p>
+                        <p class="muted" style="font-size: 0.86rem; margin-bottom: 0.75rem;"
+                           th:unless="${item.datosSuficientes()}"
+                           th:text="'Estimación aproximada: solo ' + ${item.cantidadDatos()} + ' registros históricos comparables. Regístralos para afinarla.'">
+                            Estimación aproximada.
+                        </p>
                     </div>
 
-                    <div th:if="${!item.datosSuficientes()}">
+                    <div th:if="${item.precioEstimadoHoy() == null}">
                         <p class="muted" style="font-size: 0.9rem; margin: 0.5rem 0 0.85rem;"
                            th:text="'Datos insuficientes (' + ${item.cantidadDatos()} + ' registros). Registra más precios para estimar.'">
                             Datos insuficientes.

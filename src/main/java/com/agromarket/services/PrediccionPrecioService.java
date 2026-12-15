@@ -32,6 +32,7 @@ public class PrediccionPrecioService {
 
     private static final Set<Integer> HORIZONTES_PERMITIDOS = Set.of(7, 15, 30);
     private static final String METODO_REGRESION_LINEAL = "Regresión lineal";
+    private static final String METODO_APROXIMADO = "Estimación aproximada";
 
     private final PrediccionPrecioRepository prediccionPrecioRepository;
     private final ProductoRepository productoRepository;
@@ -64,28 +65,45 @@ public class PrediccionPrecioService {
         List<HistorialPrecio> serie = historialPrecioService.obtenerSerieComparable(
                 producto.getId(), form.getRegion(), form.getUnidadMedida());
 
-        if (serie.size() < minimoDatosValidos) {
-            throw new IllegalArgumentException(
-                    "No hay suficientes datos históricos válidos para generar una estimación confiable "
-                            + "(se requieren al menos " + minimoDatosValidos + " registros comparables y hay "
-                            + serie.size() + ").");
-        }
-
-        LocalDate fechaBase = serie.get(0).getFechaPrecio();
         LocalDate fechaObjetivo = LocalDate.now().plusDays(form.getHorizonteDias());
-        BigDecimal precioEstimado = calcularRegresionLineal(serie, fechaBase, fechaObjetivo);
+        boolean datosSuficientes = serie.size() >= minimoDatosValidos;
+        BigDecimal precioEstimado;
+        String metodo;
+        String observacion;
+
+        if (datosSuficientes) {
+            precioEstimado = calcularRegresionLineal(serie, serie.get(0).getFechaPrecio(), fechaObjetivo);
+            metodo = METODO_REGRESION_LINEAL;
+            observacion = "Estimación orientativa calculada con regresión lineal sobre " + serie.size()
+                    + " registros históricos comparables. No garantiza precios futuros ni reemplaza fuentes oficiales.";
+        } else if (serie.size() >= 2) {
+            precioEstimado = calcularRegresionLineal(serie, serie.get(0).getFechaPrecio(), fechaObjetivo);
+            metodo = METODO_APROXIMADO;
+            observacion = "Estimación aproximada calculada con regresión lineal sobre solo " + serie.size()
+                    + " registros históricos comparables (se recomiendan al menos " + minimoDatosValidos
+                    + "). Úsala como referencia orientativa, no como precio confiable.";
+        } else if (serie.size() == 1) {
+            precioEstimado = serie.get(0).getPrecio().setScale(2, RoundingMode.HALF_UP);
+            metodo = METODO_APROXIMADO;
+            observacion = "Estimación aproximada basada en el único precio histórico comparable registrado "
+                    + "para este producto. Úsala como referencia orientativa, no como precio confiable.";
+        } else {
+            precioEstimado = producto.getPrecio().setScale(2, RoundingMode.HALF_UP);
+            metodo = METODO_APROXIMADO;
+            observacion = "Estimación aproximada basada en el precio actual del producto: no hay registros "
+                    + "históricos comparables (producto, región y unidad) para calcular una tendencia. "
+                    + "Úsala como referencia orientativa, no como precio confiable.";
+        }
 
         PrediccionPrecio prediccion = new PrediccionPrecio();
         prediccion.setProducto(producto);
-        prediccion.setRegion(serie.get(0).getRegion());
-        prediccion.setUnidadMedida(serie.get(0).getUnidadMedida());
+        prediccion.setRegion(serie.isEmpty() ? form.getRegion().trim() : serie.get(0).getRegion());
+        prediccion.setUnidadMedida(serie.isEmpty() ? form.getUnidadMedida().trim() : serie.get(0).getUnidadMedida());
         prediccion.setPrecioEstimado(precioEstimado);
         prediccion.setFechaObjetivo(fechaObjetivo);
-        prediccion.setMetodo(METODO_REGRESION_LINEAL);
+        prediccion.setMetodo(metodo);
         prediccion.setCantidadDatos(serie.size());
-        prediccion.setObservacion(
-                "Estimación orientativa calculada con regresión lineal sobre " + serie.size()
-                        + " registros históricos comparables. No garantiza precios futuros ni reemplaza fuentes oficiales.");
+        prediccion.setObservacion(observacion);
 
         PrediccionPrecio guardada = prediccionPrecioRepository.save(prediccion);
         EstadisticasHistorialDTO estadisticas = historialPrecioService.calcularEstadisticas(serie);
@@ -138,9 +156,11 @@ public class PrediccionPrecioService {
                     prod.getId(), prod.getDepartamento(), prod.getUnidadVenta());
             EstadisticasHistorialDTO stats = historialPrecioService.calcularEstadisticas(serie);
             boolean suficientes = serie.size() >= minimoDatosValidos;
-            BigDecimal estimadoHoy = suficientes
-                    ? calcularRegresionLineal(serie, serie.get(0).getFechaPrecio(), hoy)
-                    : null;
+            // Siempre hay una referencia para hoy: regresión con los datos disponibles
+            // o, si no hay historial comparable, el precio actual del producto (aproximado).
+            BigDecimal estimadoHoy = serie.isEmpty()
+                    ? prod.getPrecio().setScale(2, RoundingMode.HALF_UP)
+                    : calcularRegresionLineal(serie, serie.get(0).getFechaPrecio(), hoy);
 
             tarjetas.add(new ResumenPrediccionDiaDTO(
                     prod.getId(),
