@@ -27,6 +27,7 @@ public class CloudinaryService {
     private final Cloudinary cloudinary;
     private final boolean configured;
     private final boolean localFallbackEnabled;
+    private final Path localDirBase;
     private final Path localProductosDir;
 
     public CloudinaryService(String cloudName, String apiKey, String apiSecret) {
@@ -49,7 +50,8 @@ public class CloudinaryService {
                         "secure", true))
                 : null;
         this.localFallbackEnabled = localFallbackEnabled;
-        this.localProductosDir = Path.of(localDir, "productos").toAbsolutePath().normalize();
+        this.localDirBase = Path.of(localDir).toAbsolutePath().normalize();
+        this.localProductosDir = this.localDirBase.resolve("productos");
     }
 
     public boolean isConfigured() {
@@ -60,11 +62,15 @@ public class CloudinaryService {
      * Valida formato, firma binaria y tamaño del archivo, y lo sube a Cloudinary o al almacenamiento local.
      */
     public ImagenSubida subirImagen(MultipartFile archivo) {
+        return subirImagen(archivo, "agromarket/productos", "productos");
+    }
+
+    public ImagenSubida subirImagen(MultipartFile archivo, String carpetaCloudinary, String subcarpetaLocal) {
         String extension = validarArchivo(archivo);
 
         if (!configured) {
             if (localFallbackEnabled) {
-                return guardarEnDiscoLocal(archivo, extension);
+                return guardarEnDiscoLocal(archivo, extension, subcarpetaLocal);
             }
             throw new IllegalStateException(
                     "Cloudinary no está configurado. Define CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY y CLOUDINARY_API_SECRET.");
@@ -74,12 +80,13 @@ public class CloudinaryService {
             @SuppressWarnings("unchecked")
             Map<String, Object> resultado = cloudinary.uploader().upload(
                     archivo.getBytes(),
-                    ObjectUtils.asMap("folder", "agromarket/productos"));
+                    ObjectUtils.asMap("folder", carpetaCloudinary));
 
             String url = String.valueOf(resultado.get("secure_url"));
             String publicId = String.valueOf(resultado.get("public_id"));
             return new ImagenSubida(url, publicId);
-        } catch (IOException ex) {
+        } catch (IOException | RuntimeException ex) {
+            // El SDK de Cloudinary reporta imagenes invalidas y errores de API como RuntimeException.
             throw new IllegalStateException("No fue posible subir la imagen a Cloudinary.", ex);
         }
     }
@@ -131,22 +138,30 @@ public class CloudinaryService {
         return extensionDetectada;
     }
 
-    private ImagenSubida guardarEnDiscoLocal(MultipartFile archivo, String extension) {
+    private ImagenSubida guardarEnDiscoLocal(MultipartFile archivo, String extension, String subcarpetaLocal) {
         try {
-            Files.createDirectories(localProductosDir);
+            Path directorio = localDirBase.resolve(subcarpetaLocal).normalize();
+            Files.createDirectories(directorio);
             String nombreArchivo = UUID.randomUUID() + "." + extension;
-            Path destino = localProductosDir.resolve(nombreArchivo).normalize();
+            Path destino = directorio.resolve(nombreArchivo).normalize();
             Files.write(destino, archivo.getBytes());
-            return new ImagenSubida("/uploads/productos/" + nombreArchivo, LOCAL_PREFIX + nombreArchivo);
+            // Productos conserva su publicId historico sin subcarpeta; el resto incluye "subcarpeta/archivo".
+            String publicId = "productos".equals(subcarpetaLocal)
+                    ? LOCAL_PREFIX + nombreArchivo
+                    : LOCAL_PREFIX + subcarpetaLocal + "/" + nombreArchivo;
+            return new ImagenSubida("/uploads/" + subcarpetaLocal + "/" + nombreArchivo, publicId);
         } catch (IOException ex) {
             throw new IllegalStateException("No fue posible guardar la imagen localmente.", ex);
         }
     }
 
-    private void eliminarDeDiscoLocal(String nombreArchivo) {
+    private void eliminarDeDiscoLocal(String nombreRelativo) {
         try {
-            Path destino = localProductosDir.resolve(nombreArchivo).normalize();
-            if (destino.startsWith(localProductosDir)) {
+            // Compatibilidad: imagenes de productos guardadas como "local:<archivo>" (sin subcarpeta).
+            Path destino = nombreRelativo.contains("/")
+                    ? localDirBase.resolve(nombreRelativo).normalize()
+                    : localProductosDir.resolve(nombreRelativo).normalize();
+            if (destino.startsWith(localDirBase)) {
                 Files.deleteIfExists(destino);
             }
         } catch (IOException ex) {

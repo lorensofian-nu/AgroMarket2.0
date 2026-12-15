@@ -49,6 +49,12 @@ public class Usuario {
     @Column(length = 80)
     private String municipio;
 
+    @Column(name = "foto_perfil_url", length = 500)
+    private String fotoPerfilUrl;
+
+    @Column(name = "foto_perfil_public_id", length = 255)
+    private String fotoPerfilPublicId;
+
     @Column(nullable = false)
     private boolean activo = true;
 
@@ -157,6 +163,22 @@ public class Usuario {
 
     public void setPerfilProductor(PerfilProductor perfilProductor) {
         this.perfilProductor = perfilProductor;
+    }
+
+    public String getFotoPerfilUrl() {
+        return fotoPerfilUrl;
+    }
+
+    public void setFotoPerfilUrl(String fotoPerfilUrl) {
+        this.fotoPerfilUrl = fotoPerfilUrl;
+    }
+
+    public String getFotoPerfilPublicId() {
+        return fotoPerfilPublicId;
+    }
+
+    public void setFotoPerfilPublicId(String fotoPerfilPublicId) {
+        this.fotoPerfilPublicId = fotoPerfilPublicId;
     }
 
     public boolean tieneRol(Rol rol) {

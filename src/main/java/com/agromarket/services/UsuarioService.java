@@ -13,6 +13,7 @@ import java.util.Set;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 /**
  * Lógica de negocio para registro de cuentas y gestión del perfil propio.
@@ -22,10 +23,13 @@ public class UsuarioService {
 
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;
+    private final CloudinaryService cloudinaryService;
 
-    public UsuarioService(UsuarioRepository usuarioRepository, PasswordEncoder passwordEncoder) {
+    public UsuarioService(UsuarioRepository usuarioRepository, PasswordEncoder passwordEncoder,
+            CloudinaryService cloudinaryService) {
         this.usuarioRepository = usuarioRepository;
         this.passwordEncoder = passwordEncoder;
+        this.cloudinaryService = cloudinaryService;
     }
 
     /**
@@ -125,6 +129,47 @@ public class UsuarioService {
         }
 
         return usuarioRepository.save(usuario);
+    }
+
+    /**
+     * Sube o reemplaza la foto de perfil del usuario. Si la subida falla no se toca la foto anterior;
+     * la anterior solo se elimina del almacenamiento una vez guardada la nueva.
+     */
+    @Transactional
+    public Usuario actualizarFotoPerfil(String correo, MultipartFile archivo) {
+        Usuario usuario = buscarPorCorreo(correo);
+        CloudinaryService.ImagenSubida subida = cloudinaryService.subirImagen(
+                archivo, "agromarket/perfiles", "perfiles");
+
+        String anteriorPublicId = usuario.getFotoPerfilPublicId();
+        usuario.setFotoPerfilUrl(subida.url());
+        usuario.setFotoPerfilPublicId(subida.publicId());
+        Usuario guardado = usuarioRepository.save(usuario);
+
+        eliminarImagenAnterior(anteriorPublicId, subida.publicId());
+        return guardado;
+    }
+
+    @Transactional
+    public void eliminarFotoPerfil(String correo) {
+        Usuario usuario = buscarPorCorreo(correo);
+        String anteriorPublicId = usuario.getFotoPerfilPublicId();
+        usuario.setFotoPerfilUrl(null);
+        usuario.setFotoPerfilPublicId(null);
+        usuarioRepository.save(usuario);
+        eliminarImagenAnterior(anteriorPublicId, null);
+    }
+
+    private void eliminarImagenAnterior(String anteriorPublicId, String publicIdActual) {
+        if (anteriorPublicId == null || anteriorPublicId.isBlank()
+                || anteriorPublicId.equals(publicIdActual)) {
+            return;
+        }
+        try {
+            cloudinaryService.eliminarImagen(anteriorPublicId);
+        } catch (RuntimeException ignored) {
+            // Mejor esfuerzo: la foto nueva ya quedo guardada; la anterior puede quedar huerfana al fallar el borrado.
+        }
     }
 
     /**

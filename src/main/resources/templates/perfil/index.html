@@ -7,9 +7,15 @@
     <main class="container page-content">
         <section class="card profile-card">
             <div class="profile-header">
-                <div>
-                    <h1>Mi perfil</h1>
-                    <p class="muted" th:text="${usuario.correo}">correo@ejemplo.com</p>
+                <div class="profile-title">
+                    <img class="profile-avatar" th:if="${usuario.fotoPerfilUrl != null}"
+                         th:src="${usuario.fotoPerfilUrl}" alt="Foto de perfil">
+                    <div class="profile-avatar profile-avatar-placeholder" th:unless="${usuario.fotoPerfilUrl != null}"
+                         th:text="${#strings.isEmpty(usuario.nombre) ? '?' : #strings.toUpperCase(#strings.substring(usuario.nombre, 0, 1))}">A</div>
+                    <div>
+                        <h1>Mi perfil</h1>
+                        <p class="muted" th:text="${usuario.correo}">correo@ejemplo.com</p>
+                    </div>
                 </div>
                 <div class="badges">
                     <span class="badge" th:each="rol : ${usuario.roles}" th:text="${rol.name()}">COMPRADOR</span>
@@ -19,6 +25,30 @@
             <div th:if="${param.actualizado}" class="alert alert-success">
                 Tu perfil se actualizó correctamente.
             </div>
+
+            <section class="profile-photo-section" aria-label="Foto de perfil">
+                <img class="profile-avatar profile-avatar-lg" th:if="${usuario.fotoPerfilUrl != null}"
+                     th:src="${usuario.fotoPerfilUrl}" alt="Foto de perfil">
+                <div class="profile-avatar profile-avatar-placeholder profile-avatar-lg" th:unless="${usuario.fotoPerfilUrl != null}"
+                     th:text="${#strings.isEmpty(usuario.nombre) ? '?' : #strings.toUpperCase(#strings.substring(usuario.nombre, 0, 1))}">A</div>
+
+                <form class="profile-photo-form" th:action="@{/perfil/foto}" method="post" enctype="multipart/form-data">
+                    <div th:if="${mensajeFoto}" class="alert alert-success" th:text="${mensajeFoto}"></div>
+                    <div th:if="${errorFoto}" class="alert alert-error" th:text="${errorFoto}"></div>
+
+                    <label for="fotoPerfil">Foto de perfil</label>
+                    <input id="fotoPerfil" type="file" name="foto" accept="image/jpeg,image/png,image/webp" required>
+                    <p class="muted">JPG, PNG o WEBP, máximo 5 MB.</p>
+
+                    <div class="profile-photo-actions">
+                        <button type="submit" class="btn btn-accent btn-sm">Subir foto</button>
+                    </div>
+                </form>
+
+                <form th:if="${usuario.fotoPerfilUrl != null}" th:action="@{/perfil/foto/eliminar}" method="post">
+                    <button type="submit" class="btn btn-secondary btn-sm">Quitar foto</button>
+                </form>
+            </section>
 
             <form th:action="@{/perfil}" th:object="${perfilForm}" method="post" class="form-stack">
                 <h2>Información personal</h2>

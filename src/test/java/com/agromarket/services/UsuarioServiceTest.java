@@ -8,15 +8,23 @@ import com.agromarket.entities.Usuario;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 @SpringBootTest
 @Transactional
@@ -27,6 +35,9 @@ class UsuarioServiceTest {
 
     @Autowired
     private PasswordEncoder passwordEncoder;
+
+    @MockitoBean
+    private CloudinaryService cloudinaryService;
 
     @Test
     void registraUsuarioConMultiplesRolesYHashDeContrasena() {
@@ -99,6 +110,46 @@ class UsuarioServiceTest {
 
         Usuario actualizado = usuarioService.buscarPorCorreo("clave@agromarket.test");
         assertTrue(passwordEncoder.matches("nueva123", actualizado.getPassword()));
+    }
+
+    @Test
+    void subeReemplazaYEliminaFotoDePerfil() {
+        usuarioService.registrar(crearRegistroValido("foto@agromarket.test", true, false));
+        when(cloudinaryService.subirImagen(any(MultipartFile.class), eq("agromarket/perfiles"), eq("perfiles")))
+                .thenReturn(new CloudinaryService.ImagenSubida("/uploads/perfiles/avatar1.png", "local:perfiles/avatar1.png"))
+                .thenReturn(new CloudinaryService.ImagenSubida("/uploads/perfiles/avatar2.png", "local:perfiles/avatar2.png"));
+
+        Usuario conFoto = usuarioService.actualizarFotoPerfil("foto@agromarket.test", pngValido());
+        assertEquals("/uploads/perfiles/avatar1.png", conFoto.getFotoPerfilUrl());
+        assertEquals("local:perfiles/avatar1.png", conFoto.getFotoPerfilPublicId());
+
+        String primeraUrl = conFoto.getFotoPerfilUrl();
+        Usuario reemplazo = usuarioService.actualizarFotoPerfil("foto@agromarket.test", pngValido());
+        assertEquals("/uploads/perfiles/avatar2.png", reemplazo.getFotoPerfilUrl());
+        assertNotEquals(primeraUrl, reemplazo.getFotoPerfilUrl());
+        verify(cloudinaryService).eliminarImagen("local:perfiles/avatar1.png");
+
+        usuarioService.eliminarFotoPerfil("foto@agromarket.test");
+        assertNull(usuarioService.buscarPorCorreo("foto@agromarket.test").getFotoPerfilUrl());
+        assertNull(usuarioService.buscarPorCorreo("foto@agromarket.test").getFotoPerfilPublicId());
+        verify(cloudinaryService).eliminarImagen("local:perfiles/avatar2.png");
+    }
+
+    @Test
+    void rechazaFotoDePerfilQueNoEsImagen() {
+        usuarioService.registrar(crearRegistroValido("foto_invalida@agromarket.test", true, false));
+        when(cloudinaryService.subirImagen(any(MultipartFile.class), eq("agromarket/perfiles"), eq("perfiles")))
+                .thenThrow(new IllegalArgumentException("Solo se permiten imágenes JPG, PNG o WEBP."));
+        MultipartFile texto = new MockMultipartFile("foto", "notas.txt", "text/plain", "hola".getBytes());
+
+        assertThrows(IllegalArgumentException.class,
+                () -> usuarioService.actualizarFotoPerfil("foto_invalida@agromarket.test", texto));
+        assertNull(usuarioService.buscarPorCorreo("foto_invalida@agromarket.test").getFotoPerfilUrl());
+    }
+
+    private MultipartFile pngValido() {
+        byte[] pngHeader = new byte[]{(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 0x00};
+        return new MockMultipartFile("foto", "avatar.png", "image/png", pngHeader);
     }
 
     private RegistroForm crearRegistroValido(String correo, boolean comprador, boolean productor) {

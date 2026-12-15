@@ -13,6 +13,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /**
@@ -54,6 +56,27 @@ public class PerfilController {
 
         usuarioService.actualizarPerfil(principal.getName(), form);
         return "redirect:/perfil?actualizado";
+    }
+
+    @PostMapping("/foto")
+    public String actualizarFoto(
+            @RequestParam("foto") MultipartFile foto,
+            Principal principal,
+            RedirectAttributes redirectAttributes) {
+        try {
+            usuarioService.actualizarFotoPerfil(principal.getName(), foto);
+            redirectAttributes.addFlashAttribute("mensajeFoto", "Tu foto de perfil se actualizó correctamente.");
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            redirectAttributes.addFlashAttribute("errorFoto", ex.getMessage());
+        }
+        return "redirect:/perfil";
+    }
+
+    @PostMapping("/foto/eliminar")
+    public String eliminarFoto(Principal principal, RedirectAttributes redirectAttributes) {
+        usuarioService.eliminarFotoPerfil(principal.getName());
+        redirectAttributes.addFlashAttribute("mensajeFoto", "Tu foto de perfil se eliminó.");
+        return "redirect:/perfil";
     }
 
     @PostMapping("/password")
