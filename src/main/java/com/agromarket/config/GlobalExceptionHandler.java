@@ -4,12 +4,21 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.ui.Model;
+import org.springframework.validation.BindException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /**
@@ -35,6 +44,62 @@ public class GlobalExceptionHandler {
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public String handleIllegalArgument(IllegalArgumentException ex, HttpServletRequest request, Model model) {
         return construirVistaError(model, 400, "Solicitud no válida", ex.getMessage(), request);
+    }
+
+    /**
+     * Parámetros obligatorios ausentes, valores con tipo incorrecto o formularios mal formados.
+     * Son errores del cliente: nunca deben terminar en un 500.
+     */
+    @ExceptionHandler({
+            MissingServletRequestParameterException.class,
+            MissingServletRequestPartException.class,
+            MethodArgumentTypeMismatchException.class,
+            BindException.class,
+            HttpMessageNotReadableException.class
+    })
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public String handleSolicitudMalFormada(Exception ex, HttpServletRequest request, Model model) {
+        return construirVistaError(
+                model,
+                400,
+                "Solicitud no válida",
+                "Los datos enviados están incompletos o tienen un formato incorrecto. Revisa los campos e inténtalo de nuevo.",
+                request);
+    }
+
+    @ExceptionHandler(MultipartException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public String handleMultipartInvalido(MultipartException ex, HttpServletRequest request, Model model) {
+        return construirVistaError(
+                model,
+                400,
+                "Archivo no válido",
+                "No se recibió un archivo válido. Selecciona una imagen e inténtalo de nuevo.",
+                request);
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    @ResponseStatus(HttpStatus.METHOD_NOT_ALLOWED)
+    public String handleMetodoNoSoportado(
+            HttpRequestMethodNotSupportedException ex, HttpServletRequest request, Model model) {
+        return construirVistaError(
+                model,
+                405,
+                "Acción no disponible",
+                "La acción solicitada no se puede realizar por esta vía. Vuelve a la página anterior e inténtalo de nuevo.",
+                request);
+    }
+
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    @ResponseStatus(HttpStatus.UNSUPPORTED_MEDIA_TYPE)
+    public String handleTipoContenidoNoSoportado(
+            HttpMediaTypeNotSupportedException ex, HttpServletRequest request, Model model) {
+        return construirVistaError(
+                model,
+                415,
+                "Formato no soportado",
+                "El formato de los datos enviados no es compatible con esta operación.",
+                request);
     }
 
     @ExceptionHandler(IllegalStateException.class)
