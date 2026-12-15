@@ -2,7 +2,6 @@ package com.agromarket.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -28,10 +27,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/", "/catalogo", "/catalogo/**", "/productores/**", "/login", "/registro", "/css/**", "/js/**", "/images/**", "/uploads/**", "/error")
                         .permitAll()
-                        .requestMatchers(HttpMethod.GET, "/predicciones", "/predicciones/productos", "/predicciones/historial", "/predicciones/resultado/**", "/predicciones/comparar")
-                        .permitAll()
-                        .requestMatchers(HttpMethod.POST, "/predicciones/historial").hasAnyRole("PRODUCTOR", "ADMINISTRADOR")
-                        .requestMatchers(HttpMethod.POST, "/predicciones/generar").authenticated()
+                        .requestMatchers("/predicciones", "/predicciones/**").hasRole("PRODUCTOR")
                         .requestMatchers("/admin/**").hasRole("ADMINISTRADOR")
                         .requestMatchers("/productor/**").hasRole("PRODUCTOR")
                         .requestMatchers("/comprador/**").hasRole("COMPRADOR")

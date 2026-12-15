@@ -49,7 +49,29 @@ class PrediccionPrecioControllerTest {
     private CategoriaRepository categoriaRepository;
 
     @Test
-    void vistaPrincipalYConsultasPublicasRespondenOk() throws Exception {
+    void anonimoEsRedirigidoALogin() throws Exception {
+        mockMvc.perform(get("/predicciones"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login"));
+    }
+
+    @Test
+    @WithMockUser(username = "comp@agromarket.test", roles = "COMPRADOR")
+    void compradorNoPuedeVerPredicciones() throws Exception {
+        mockMvc.perform(get("/predicciones"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(username = "admin@agromarket.test", roles = "ADMINISTRADOR")
+    void administradorNoPuedeVerPredicciones() throws Exception {
+        mockMvc.perform(get("/predicciones"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(username = "vend@agromarket.test", roles = "PRODUCTOR")
+    void vistaPrincipalYConsultasDelVendedorRespondenOk() throws Exception {
         mockMvc.perform(get("/predicciones"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("prediccion/index"));
@@ -124,7 +146,7 @@ class PrediccionPrecioControllerTest {
 
         mockMvc.perform(post("/predicciones/generar")
                         .with(csrf())
-                        .with(user("comp_pred@agromarket.test").roles("COMPRADOR"))
+                        .with(user("prod_pred@agromarket.test").roles("PRODUCTOR"))
                         .param("productoId", String.valueOf(producto.getId()))
                         .param("region", "Antioquia")
                         .param("unidadMedida", "kg")

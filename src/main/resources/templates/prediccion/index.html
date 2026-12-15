@@ -75,12 +75,7 @@
 
             <div th:if="${errorPrediccion}" class="alert alert-error" th:text="${errorPrediccion}"></div>
 
-            <div sec:authorize="isAnonymous()">
-                <p class="muted">Para generar una estimación debes iniciar sesión.</p>
-                <a class="btn btn-primary" th:href="@{/login}">Iniciar sesión</a>
-            </div>
-
-            <form sec:authorize="isAuthenticated()" th:action="@{/predicciones/generar}" th:object="${prediccionForm}" method="post" class="filter-form">
+            <form th:action="@{/predicciones/generar}" th:object="${prediccionForm}" method="post" class="filter-form">
                 <div class="form-group">
                     <label for="predProducto">Producto *</label>
                     <select id="predProducto" th:field="*{productoId}" required>
@@ -151,7 +146,7 @@
         </section>
 
         <div class="form-row" style="align-items: start; margin-bottom: 1.5rem;">
-            <section class="card" sec:authorize="hasAnyRole('PRODUCTOR', 'ADMINISTRADOR')">
+            <section class="card" sec:authorize="hasRole('PRODUCTOR')">
                 <h2>Registrar precio histórico</h2>
                 <p class="muted">Agrega datos reales verificables para alimentar las series de análisis.</p>
 
