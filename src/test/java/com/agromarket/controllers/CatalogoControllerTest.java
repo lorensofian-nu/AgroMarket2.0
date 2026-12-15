@@ -5,6 +5,7 @@ import com.agromarket.dto.RegistroForm;
 import com.agromarket.entities.Categoria;
 import com.agromarket.entities.Producto;
 import com.agromarket.repositories.CategoriaRepository;
+import com.agromarket.repositories.UsuarioRepository;
 import com.agromarket.services.ProductoService;
 import com.agromarket.services.UsuarioService;
 import java.math.BigDecimal;
@@ -18,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
@@ -40,6 +42,9 @@ class CatalogoControllerTest {
 
     @Autowired
     private CategoriaRepository categoriaRepository;
+
+    @Autowired
+    private UsuarioRepository usuarioRepository;
 
     @Test
     void catalogoMuestraSoloAprobadosYDisponiblesYPermiteFiltrar() throws Exception {
@@ -117,6 +122,43 @@ class CatalogoControllerTest {
         mockMvc.perform(get("/productores/999999"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/catalogo"));
+    }
+
+    @Test
+    void perfilPublicoMuestraFotoDelVendedorYSoloElDuenioPuedeCambiarla() throws Exception {
+        RegistroForm reg = new RegistroForm();
+        reg.setNombre("Vendedora Foto");
+        reg.setCorreo("vendedora_foto@agromarket.test");
+        reg.setPassword("clave123");
+        reg.setConfirmarPassword("clave123");
+        reg.setRolComprador(false);
+        reg.setRolProductor(true);
+        usuarioService.registrar(reg);
+
+        var vendedor = usuarioRepository.findByCorreoIgnoreCase("vendedora_foto@agromarket.test").orElseThrow();
+        vendedor.setFotoPerfilUrl("/uploads/perfiles/foto-vendedora.png");
+        usuarioRepository.save(vendedor);
+        Long productorId = vendedor.getId();
+
+        // Publico: se ve la foto, pero sin formulario de subida
+        mockMvc.perform(get("/productores/" + productorId))
+                .andExpect(status().isOk())
+                .andExpect(view().name("productor/publico"))
+                .andExpect(content().string(containsString("/uploads/perfiles/foto-vendedora.png")))
+                .andExpect(content().string(not(containsString("fotoPerfilPublica"))));
+
+        // El propio vendedor si ve el espacio para colocar/cambiar su foto
+        mockMvc.perform(get("/productores/" + productorId)
+                        .with(user("vendedora_foto@agromarket.test").roles("PRODUCTOR")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("fotoPerfilPublica")))
+                .andExpect(content().string(containsString("Quitar foto")));
+
+        // Otro usuario no ve el formulario aunque este autenticado
+        mockMvc.perform(get("/productores/" + productorId)
+                        .with(user("visitante@agromarket.test").roles("COMPRADOR")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("fotoPerfilPublica"))));
     }
 
     private ProductoForm crearForm(String nombre, Long categoriaId, String depto, String municipio) {

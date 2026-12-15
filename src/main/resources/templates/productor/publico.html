@@ -11,24 +11,50 @@
 
         <section class="card" style="margin-bottom: 1.5rem;">
             <div class="profile-header">
-                <div>
-                    <span class="badge">Productor verificado</span>
-                    <h1 style="margin-top: 0.4rem;"
-                        th:text="${productor.perfilProductor != null and productor.perfilProductor.nombreFinca != null ? productor.perfilProductor.nombreFinca : productor.nombre}">
-                        Finca Productora
-                    </h1>
-                    <p class="muted" style="margin-bottom: 0.25rem;" th:text="'Responsable: ' + ${productor.nombre}">Responsable</p>
-                    <p class="muted" style="margin-bottom: 0;"
-                       th:if="${productor.departamento != null or productor.municipio != null}"
-                       th:text="${(productor.municipio != null ? productor.municipio : '') + (productor.departamento != null ? ', ' + productor.departamento : '')}">
-                        Ubicación
-                    </p>
+                <div class="profile-title">
+                    <img class="profile-avatar profile-avatar-lg" th:if="${productor.fotoPerfilUrl != null}"
+                         th:src="${productor.fotoPerfilUrl}" alt="Foto de perfil del vendedor">
+                    <div class="profile-avatar profile-avatar-placeholder profile-avatar-lg" th:unless="${productor.fotoPerfilUrl != null}"
+                         th:text="${#strings.isEmpty(productor.nombre) ? '?' : #strings.toUpperCase(#strings.substring(productor.nombre, 0, 1))}">V</div>
+                    <div>
+                        <span class="badge">Productor verificado</span>
+                        <h1 style="margin-top: 0.4rem;"
+                            th:text="${productor.perfilProductor != null and productor.perfilProductor.nombreFinca != null ? productor.perfilProductor.nombreFinca : productor.nombre}">
+                            Finca Productora
+                        </h1>
+                        <p class="muted" style="margin-bottom: 0.25rem;" th:text="'Responsable: ' + ${productor.nombre}">Responsable</p>
+                        <p class="muted" style="margin-bottom: 0;"
+                           th:if="${productor.departamento != null or productor.municipio != null}"
+                           th:text="${(productor.municipio != null ? productor.municipio : '') + (productor.departamento != null ? ', ' + productor.departamento : '')}">
+                            Ubicación
+                        </p>
+                    </div>
                 </div>
             </div>
             <p th:if="${productor.perfilProductor != null and productor.perfilProductor.descripcion != null}"
                th:text="${productor.perfilProductor.descripcion}">
                 Descripción comercial del productor.
             </p>
+
+            <section class="profile-photo-section" th:if="${esPropio}" aria-label="Foto de perfil del vendedor">
+                <img class="profile-avatar profile-avatar-lg" th:if="${productor.fotoPerfilUrl != null}"
+                     th:src="${productor.fotoPerfilUrl}" alt="Foto de perfil del vendedor">
+                <div class="profile-avatar profile-avatar-placeholder profile-avatar-lg" th:unless="${productor.fotoPerfilUrl != null}"
+                     th:text="${#strings.isEmpty(productor.nombre) ? '?' : #strings.toUpperCase(#strings.substring(productor.nombre, 0, 1))}">V</div>
+
+                <form class="profile-photo-form" th:action="@{/perfil/foto}" method="post" enctype="multipart/form-data">
+                    <label for="fotoPerfilPublica">Foto de perfil</label>
+                    <input id="fotoPerfilPublica" type="file" name="foto" accept="image/jpeg,image/png,image/webp" required>
+                    <p class="muted">JPG, PNG o WEBP, máximo 5 MB. Esta foto se muestra en tu perfil público.</p>
+                    <div class="profile-photo-actions">
+                        <button type="submit" class="btn btn-accent btn-sm">Subir foto</button>
+                    </div>
+                </form>
+
+                <form th:if="${productor.fotoPerfilUrl != null}" th:action="@{/perfil/foto/eliminar}" method="post">
+                    <button type="submit" class="btn btn-secondary btn-sm">Quitar foto</button>
+                </form>
+            </section>
         </section>
 
         <section>
