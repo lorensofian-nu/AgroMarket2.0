@@ -24,6 +24,7 @@
                 Producto actualizado correctamente.
             </div>
             <div th:if="${mensaje}" class="alert alert-info" th:text="${mensaje}"></div>
+            <div th:if="${errorProducto}" class="alert alert-error" th:text="${errorProducto}"></div>
 
             <div th:if="${#lists.isEmpty(productos)}" class="empty-state">
                 <p>Aún no has publicado productos.</p>
@@ -64,6 +65,10 @@
                                     </form>
                                     <form th:if="${prod.estado.name() != 'INACTIVO'}" th:action="@{/productor/productos/{id}/desactivar(id=${prod.id})}" method="post" class="inline-form">
                                         <button type="submit" class="btn btn-secondary btn-sm">Desactivar</button>
+                                    </form>
+                                    <form th:action="@{/productor/productos/{id}/eliminar(id=${prod.id})}" method="post" class="inline-form"
+                                          onsubmit="return confirm('¿Eliminar este producto? Esta acción no se puede deshacer.');">
+                                        <button type="submit" class="btn btn-danger btn-sm">Eliminar</button>
                                     </form>
                                 </div>
                             </td>

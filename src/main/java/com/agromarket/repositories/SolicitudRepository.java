@@ -41,6 +41,8 @@ public interface SolicitudRepository extends JpaRepository<Solicitud, Long> {
 
     boolean existsByProductoIdAndCompradorIdAndEstado(Long productoId, Long compradorId, EstadoSolicitud estado);
 
+    long countByProductoId(Long productoId);
+
     long countByEstado(EstadoSolicitud estado);
 
     @Query("""

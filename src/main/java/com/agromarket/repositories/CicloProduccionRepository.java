@@ -36,6 +36,8 @@ public interface CicloProduccionRepository extends JpaRepository<CicloProduccion
 
     boolean existsByProductoIdAndEstado(Long productoId, EstadoCiclo estado);
 
+    boolean existsByProductoId(Long productoId);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<CicloProduccion> findFirstByProductoIdAndEstadoOrderByFechaInicioDesc(Long productoId, EstadoCiclo estado);
 }

@@ -3,6 +3,7 @@ package com.agromarket.repositories;
 import com.agromarket.entities.HistorialPrecio;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -42,4 +43,8 @@ public interface HistorialPrecioRepository extends JpaRepository<HistorialPrecio
 
     @Query("SELECT DISTINCT h.unidadMedida FROM HistorialPrecio h ORDER BY h.unidadMedida ASC")
     List<String> listarUnidadesDisponibles();
+
+    @Modifying
+    @Query("DELETE FROM HistorialPrecio h WHERE h.producto.id = :productoId")
+    void eliminarPorProductoId(@Param("productoId") Long productoId);
 }

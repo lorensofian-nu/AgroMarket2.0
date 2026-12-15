@@ -120,6 +120,17 @@ public class ProductorProductoController {
         return "redirect:/productor/productos";
     }
 
+    @PostMapping("/{id}/eliminar")
+    public String eliminar(@PathVariable Long id, Principal principal, RedirectAttributes redirectAttributes) {
+        try {
+            productoService.eliminar(id, principal.getName());
+            redirectAttributes.addFlashAttribute("mensaje", "Producto eliminado correctamente.");
+        } catch (IllegalArgumentException ex) {
+            redirectAttributes.addFlashAttribute("errorProducto", ex.getMessage());
+        }
+        return "redirect:/productor/productos";
+    }
+
     @PostMapping("/{id}/imagenes/{imagenId}/eliminar")
     public String eliminarImagen(
             @PathVariable Long id,

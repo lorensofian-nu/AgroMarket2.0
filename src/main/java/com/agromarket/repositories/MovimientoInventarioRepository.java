@@ -30,6 +30,10 @@ public interface MovimientoInventarioRepository extends JpaRepository<Movimiento
     long countByProductorIdAndTipo(Long productorId, TipoMovimientoInventario tipo);
 
     @Modifying
+    @Query("DELETE FROM MovimientoInventario m WHERE m.producto.id = :productoId")
+    void eliminarPorProductoId(@Param("productoId") Long productoId);
+
+    @Modifying
     @Query("UPDATE MovimientoInventario m SET m.unidad = :unidad WHERE m.producto.id = :productoId AND m.unidad IS NULL")
     void conservarUnidadHistorica(@Param("productoId") Long productoId, @Param("unidad") String unidad);
 }

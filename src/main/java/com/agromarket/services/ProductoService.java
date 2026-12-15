@@ -10,9 +10,17 @@ import com.agromarket.entities.Rol;
 import com.agromarket.entities.TipoMovimientoInventario;
 import com.agromarket.entities.Usuario;
 import com.agromarket.repositories.CategoriaRepository;
+import com.agromarket.repositories.CicloProduccionRepository;
+import com.agromarket.repositories.HistorialPrecioRepository;
 import com.agromarket.repositories.ImagenProductoRepository;
+import com.agromarket.repositories.MovimientoInventarioRepository;
+import com.agromarket.repositories.PrediccionPrecioRepository;
 import com.agromarket.repositories.ProductoRepository;
+import com.agromarket.repositories.ResenaRepository;
+import com.agromarket.repositories.SolicitudRepository;
 import com.agromarket.repositories.UsuarioRepository;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
@@ -37,6 +45,15 @@ public class ProductoService {
     private final UsuarioRepository usuarioRepository;
     private final CloudinaryService cloudinaryService;
     private final InventarioService inventarioService;
+    private final SolicitudRepository solicitudRepository;
+    private final ResenaRepository resenaRepository;
+    private final CicloProduccionRepository cicloProduccionRepository;
+    private final MovimientoInventarioRepository movimientoInventarioRepository;
+    private final HistorialPrecioRepository historialPrecioRepository;
+    private final PrediccionPrecioRepository prediccionPrecioRepository;
+
+    @PersistenceContext
+    private EntityManager entityManager;
 
     public ProductoService(
             ProductoRepository productoRepository,
@@ -44,13 +61,25 @@ public class ProductoService {
             ImagenProductoRepository imagenProductoRepository,
             UsuarioRepository usuarioRepository,
             CloudinaryService cloudinaryService,
-            InventarioService inventarioService) {
+            InventarioService inventarioService,
+            SolicitudRepository solicitudRepository,
+            ResenaRepository resenaRepository,
+            CicloProduccionRepository cicloProduccionRepository,
+            MovimientoInventarioRepository movimientoInventarioRepository,
+            HistorialPrecioRepository historialPrecioRepository,
+            PrediccionPrecioRepository prediccionPrecioRepository) {
         this.productoRepository = productoRepository;
         this.categoriaRepository = categoriaRepository;
         this.imagenProductoRepository = imagenProductoRepository;
         this.usuarioRepository = usuarioRepository;
         this.cloudinaryService = cloudinaryService;
         this.inventarioService = inventarioService;
+        this.solicitudRepository = solicitudRepository;
+        this.resenaRepository = resenaRepository;
+        this.cicloProduccionRepository = cicloProduccionRepository;
+        this.movimientoInventarioRepository = movimientoInventarioRepository;
+        this.historialPrecioRepository = historialPrecioRepository;
+        this.prediccionPrecioRepository = prediccionPrecioRepository;
     }
 
     @Transactional(readOnly = true)
@@ -235,6 +264,46 @@ public class ProductoService {
         Producto producto = buscarPropioParaActualizar(productoId, correoProductor);
         producto.setEstado(EstadoProducto.INACTIVO);
         return productoRepository.save(producto);
+    }
+
+    /**
+     * Elimina definitivamente una publicación propia junto con sus movimientos de inventario,
+     * historial de precios y predicciones. Si el producto tiene solicitudes, reseñas o ciclos de
+     * producción (registros de terceros o financieros) no se elimina: debe desactivarse.
+     */
+    @Transactional
+    public void eliminar(Long productoId, String correoProductor) {
+        Producto producto = buscarPropioParaActualizar(productoId, correoProductor);
+
+        if (solicitudRepository.countByProductoId(productoId) > 0
+                || resenaRepository.countByProductoId(productoId) > 0
+                || cicloProduccionRepository.existsByProductoId(productoId)) {
+            throw new IllegalArgumentException("No se puede eliminar un producto con solicitudes, "
+                    + "reseñas o ciclos de producción. Desactívalo para ocultarlo del catálogo.");
+        }
+
+        List<String> publicIdsImagenes = producto.getImagenes().stream()
+                .map(ImagenProducto::getPublicId)
+                .toList();
+
+        prediccionPrecioRepository.eliminarPorProductoId(productoId);
+        historialPrecioRepository.eliminarPorProductoId(productoId);
+        movimientoInventarioRepository.eliminarPorProductoId(productoId);
+        // Los borrados masivos no pasan por el contexto de persistencia: se limpia para que
+        // ninguna entidad ya borrada quede referenciando al producto al momento de eliminarlo.
+        entityManager.clear();
+        Producto productoParaEliminar = productoRepository.findById(productoId)
+                .orElseThrow(() -> new IllegalArgumentException("Producto no encontrado."));
+        productoRepository.delete(productoParaEliminar);
+        productoRepository.flush();
+
+        for (String publicId : publicIdsImagenes) {
+            try {
+                cloudinaryService.eliminarImagen(publicId);
+            } catch (RuntimeException ignored) {
+                // Mejor esfuerzo: el producto ya se elimino; la imagen puede quedar huerfana al fallar el borrado.
+            }
+        }
     }
 
     @Transactional

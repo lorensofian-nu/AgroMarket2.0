@@ -1,12 +1,15 @@
 package com.agromarket.services;
 
+import com.agromarket.dto.CicloForm;
 import com.agromarket.dto.ProductoForm;
 import com.agromarket.dto.RegistroForm;
 import com.agromarket.entities.Categoria;
 import com.agromarket.entities.EstadoProducto;
 import com.agromarket.entities.Producto;
 import com.agromarket.repositories.CategoriaRepository;
+import com.agromarket.repositories.ProductoRepository;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,6 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @SpringBootTest
 @Transactional
@@ -34,6 +38,12 @@ class ProductoServiceTest {
 
     @Autowired
     private CloudinaryService cloudinaryService;
+
+    @Autowired
+    private ProductoRepository productoRepository;
+
+    @Autowired
+    private CostosProduccionService costosProduccionService;
 
     @Test
     void creaProductoEnEstadoPendienteYModera() {
@@ -105,6 +115,59 @@ class ProductoServiceTest {
         MockMultipartFile pdfInvalido = new MockMultipartFile(
                 "imagenes", "doc.pdf", "application/pdf", new byte[]{1, 2, 3});
         assertThrows(IllegalArgumentException.class, () -> cloudinaryService.validarArchivo(pdfInvalido));
+    }
+
+    @Test
+    void eliminaProductoPropioConSusMovimientos() {
+        registrarProductor("borrar@agromarket.test");
+        Categoria categoria = obtenerCategoria();
+
+        Producto creado = productoService.crear(
+                "borrar@agromarket.test",
+                crearProductoForm(categoria.getId(), new BigDecimal("3000.00"), 20),
+                List.of());
+        Long id = creado.getId();
+
+        productoService.eliminar(id, "borrar@agromarket.test");
+
+        assertTrue(productoRepository.findById(id).isEmpty());
+    }
+
+    @Test
+    void noEliminaProductoDeOtroProductor() {
+        registrarProductor("dueno2@agromarket.test");
+        registrarProductor("ajeno2@agromarket.test");
+        Categoria categoria = obtenerCategoria();
+
+        Producto creado = productoService.crear(
+                "dueno2@agromarket.test",
+                crearProductoForm(categoria.getId(), new BigDecimal("3000.00"), 20),
+                List.of());
+
+        assertThrows(IllegalArgumentException.class,
+                () -> productoService.eliminar(creado.getId(), "ajeno2@agromarket.test"));
+        assertTrue(productoRepository.findById(creado.getId()).isPresent());
+    }
+
+    @Test
+    void noEliminaProductoConCiclosDeProduccion() {
+        registrarProductor("con_ciclo@agromarket.test");
+        Categoria categoria = obtenerCategoria();
+
+        Producto creado = productoService.crear(
+                "con_ciclo@agromarket.test",
+                crearProductoForm(categoria.getId(), new BigDecimal("3000.00"), 20),
+                List.of());
+
+        CicloForm cicloForm = new CicloForm();
+        cicloForm.setProductoId(creado.getId());
+        cicloForm.setNombre("Ciclo 1");
+        cicloForm.setFechaInicio(LocalDate.now().minusDays(5));
+        costosProduccionService.crearCiclo("con_ciclo@agromarket.test", cicloForm);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> productoService.eliminar(creado.getId(), "con_ciclo@agromarket.test"));
+        assertTrue(productoRepository.findById(creado.getId()).isPresent());
     }
 
     private void registrarProductor(String correo) {
