@@ -25,7 +25,10 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -165,5 +168,92 @@ class PrediccionPrecioControllerTest {
                 .andExpect(view().name("prediccion/resultado"))
                 .andExpect(content().string(containsString("Aguacate Predicción")))
                 .andExpect(content().string(containsString("PREDICCION_DATA")));
+    }
+
+    @Test
+    void verSerieMuestraEstadisticasEnSeccionComparacion() throws Exception {
+        registrarProductor("ver_serie@agromarket.test");
+        Producto producto = crearProductoAprobado("ver_serie@agromarket.test", "Papa Serie");
+        registrarHistorial(producto.getId(), "2000", LocalDate.now().minusDays(6));
+        registrarHistorial(producto.getId(), "2100", LocalDate.now().minusDays(3));
+        registrarHistorial(producto.getId(), "2200", LocalDate.now().minusDays(1));
+
+        var resultado = mockMvc.perform(get("/predicciones/comparar")
+                        .with(user("ver_serie@agromarket.test").roles("PRODUCTOR"))
+                        .param("productoId", String.valueOf(producto.getId()))
+                        .param("region", "Boyacá")
+                        .param("unidadMedida", "kg"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("prediccion/index"))
+                .andExpect(model().attributeExists("estadisticasComparacion"))
+                .andExpect(content().string(containsString("id=\"comparacion\"")))
+                .andExpect(content().string(containsString("Resumen de serie comparable")))
+                .andExpect(content().string(containsString("Mínimo / Máximo")))
+                .andReturn();
+
+        String cuerpo = resultado.getResponse().getContentAsString();
+        assertTrue(cuerpo.indexOf("id=\"comparacion\"") < cuerpo.indexOf("Calcular predicción a futuro"),
+                "El resumen comparado debe quedar por encima del formulario de generar");
+    }
+
+    @Test
+    void verResultadoAproximadoSinHistorialNoMuestraGraficaVacia() throws Exception {
+        registrarProductor("ver_aproximada@agromarket.test");
+        Producto producto = crearProductoAprobado("ver_aproximada@agromarket.test", "Queso Aproximado");
+
+        var resultadoGenerar = mockMvc.perform(post("/predicciones/generar")
+                        .with(csrf())
+                        .with(user("ver_aproximada@agromarket.test").roles("PRODUCTOR"))
+                        .param("productoId", String.valueOf(producto.getId()))
+                        .param("region", "Boyacá")
+                        .param("unidadMedida", "kg")
+                        .param("horizonteDias", "7"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrlPattern("/predicciones/resultado/*"))
+                .andReturn();
+
+        mockMvc.perform(get(resultadoGenerar.getResponse().getRedirectedUrl())
+                        .with(user("ver_aproximada@agromarket.test").roles("PRODUCTOR")))
+                .andExpect(status().isOk())
+                .andExpect(view().name("prediccion/resultado"))
+                .andExpect(content().string(containsString("Estimación aproximada")))
+                .andExpect(content().string(containsString("No hay registros históricos comparables")))
+                .andExpect(content().string(not(containsString("prediccionChart"))));
+    }
+
+    private void registrarProductor(String correo) {
+        RegistroForm reg = new RegistroForm();
+        reg.setNombre("Productor Predicción");
+        reg.setCorreo(correo);
+        reg.setPassword("clave123");
+        reg.setConfirmarPassword("clave123");
+        reg.setRolComprador(false);
+        reg.setRolProductor(true);
+        usuarioService.registrar(reg);
+    }
+
+    private Producto crearProductoAprobado(String correoProductor, String nombre) {
+        Categoria cat = categoriaRepository.findByActivaTrueOrderByNombreAsc().get(0);
+        ProductoForm form = new ProductoForm();
+        form.setNombre(nombre);
+        form.setDescripcion("Producto de prueba de predicciones.");
+        form.setCategoriaId(cat.getId());
+        form.setPrecio(new BigDecimal("3000"));
+        form.setUnidadVenta("kg");
+        form.setCantidadDisponible(50);
+        form.setDepartamento("Boyacá");
+        form.setMunicipio("Tunja");
+        return productoService.aprobar(productoService.crear(correoProductor, form, List.of()).getId());
+    }
+
+    private void registrarHistorial(Long productoId, String precio, LocalDate fecha) {
+        HistorialPrecioForm form = new HistorialPrecioForm();
+        form.setProductoId(productoId);
+        form.setPrecio(new BigDecimal(precio));
+        form.setUnidadMedida("kg");
+        form.setRegion("Boyacá");
+        form.setFechaPrecio(fecha);
+        form.setFuente("SIPSA");
+        historialPrecioService.registrar(form);
     }
 }

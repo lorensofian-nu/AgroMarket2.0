@@ -60,7 +60,7 @@
             </div>
         </section>
 
-        <section class="card" style="margin-bottom: 1.5rem;">
+        <section class="card" style="margin-bottom: 1.5rem;" th:if="${!#lists.isEmpty(resultado.historial())}">
             <h2>Comportamiento histórico y estimación</h2>
             <p class="muted">Línea verde: historial registrado. Línea naranja punteada: proyección orientativa al horizonte elegido.</p>
             <div style="width: 100%; overflow-x: auto;">

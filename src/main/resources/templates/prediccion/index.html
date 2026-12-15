@@ -76,6 +76,40 @@
             </div>
         </section>
 
+        <section th:if="${estadisticasComparacion != null}" id="comparacion" class="card" style="margin-bottom: 1.5rem;">
+            <h2>Resumen de serie comparable</h2>
+            <p class="muted" th:text="'Región: ' + ${comparacionRegion} + ' · Unidad: ' + ${comparacionUnidad}"></p>
+            <div class="stats-grid" th:if="${estadisticasComparacion.cantidadRegistros() > 0}">
+                <div class="stat-box">
+                    <span class="muted">Registros</span>
+                    <strong th:text="${estadisticasComparacion.cantidadRegistros()}">0</strong>
+                </div>
+                <div class="stat-box">
+                    <span class="muted">Precio reciente</span>
+                    <strong th:text="${'$' + #numbers.formatDecimal(estadisticasComparacion.precioReciente(), 0, 'POINT', 0, 'COMMA')}">$0</strong>
+                </div>
+                <div class="stat-box">
+                    <span class="muted">Promedio</span>
+                    <strong th:text="${'$' + #numbers.formatDecimal(estadisticasComparacion.precioPromedio(), 0, 'POINT', 0, 'COMMA')}">$0</strong>
+                </div>
+                <div class="stat-box">
+                    <span class="muted">Mínimo / Máximo</span>
+                    <strong th:text="${'$' + #numbers.formatDecimal(estadisticasComparacion.precioMinimo(), 0, 'POINT', 0, 'COMMA')} + ' - $' + ${#numbers.formatDecimal(estadisticasComparacion.precioMaximo(), 0, 'POINT', 0, 'COMMA')}">$0 - $0</strong>
+                </div>
+                <div class="stat-box">
+                    <span class="muted">Variación del periodo</span>
+                    <strong th:text="${estadisticasComparacion.variacionPorcentual() + '%'}">0%</strong>
+                </div>
+                <div class="stat-box">
+                    <span class="muted">Tendencia</span>
+                    <strong th:text="${estadisticasComparacion.tendencia()}">ESTABLE</strong>
+                </div>
+            </div>
+            <p class="muted" th:if="${estadisticasComparacion.cantidadRegistros() == 0}">
+                No hay registros históricos comparables para este producto, región y unidad todavía.
+            </p>
+        </section>
+
         <section class="card" style="margin-bottom: 1.5rem;">
             <h2>Calcular predicción a futuro</h2>
             <p class="muted">Elige un producto (su región y unidad se completan automáticamente) y selecciona el horizonte.</p>
@@ -127,29 +161,6 @@
                     <button type="submit" class="btn btn-accent">Generar estimación</button>
                 </div>
             </form>
-        </section>
-
-        <section th:if="${estadisticasComparacion != null}" class="card" style="margin-bottom: 1.5rem;">
-            <h2>Resumen de serie comparable</h2>
-            <p class="muted" th:text="'Región: ' + ${comparacionRegion} + ' · Unidad: ' + ${comparacionUnidad}"></p>
-            <div class="stats-grid" th:if="${estadisticasComparacion.cantidadRegistros() > 0}">
-                <div class="stat-box">
-                    <span class="muted">Registros</span>
-                    <strong th:text="${estadisticasComparacion.cantidadRegistros()}">0</strong>
-                </div>
-                <div class="stat-box">
-                    <span class="muted">Precio reciente</span>
-                    <strong th:text="${'$' + #numbers.formatDecimal(estadisticasComparacion.precioReciente(), 0, 'POINT', 0, 'COMMA')}">$0</strong>
-                </div>
-                <div class="stat-box">
-                    <span class="muted">Promedio</span>
-                    <strong th:text="${'$' + #numbers.formatDecimal(estadisticasComparacion.precioPromedio(), 0, 'POINT', 0, 'COMMA')}">$0</strong>
-                </div>
-                <div class="stat-box">
-                    <span class="muted">Tendencia</span>
-                    <strong th:text="${estadisticasComparacion.tendencia()}">ESTABLE</strong>
-                </div>
-            </div>
         </section>
 
         <div class="form-row" style="align-items: start; margin-bottom: 1.5rem;">

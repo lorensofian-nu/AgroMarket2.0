@@ -1,4 +1,10 @@
 (function () {
+    // Al venir de "Ver serie y estadísticas" el resumen queda visible sin hacer scroll manual.
+    const comparacion = document.getElementById('comparacion');
+    if (comparacion) {
+        comparacion.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
     const selectProd = document.getElementById('predProducto');
     const inputRegion = document.getElementById('predRegion');
     const inputUnidad = document.getElementById('predUnidad');
