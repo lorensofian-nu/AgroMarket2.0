@@ -419,6 +419,25 @@ select:focus-visible {
     margin: 0 auto;
 }
 
+/* Cambio de contraseña discreto: colapsado por defecto en Mi perfil */
+.password-discreet {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.password-discreet summary {
+    cursor: pointer;
+    color: var(--color-muted);
+    font-size: 0.9rem;
+    font-weight: 600;
+    width: fit-content;
+}
+
+.password-discreet summary:hover {
+    color: var(--color-primary-dark);
+}
+
 .profile-header {
     display: flex;
     justify-content: space-between;
